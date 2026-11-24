@@ -1,5 +1,5 @@
 # Pinned toolchain. `mise install` provisions exactly these versions.
 [tools]
-go = "1.27.3"
+go = "1.27.4"
 node = "24"
 pnpm = "12.8.1"
