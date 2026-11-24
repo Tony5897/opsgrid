@@ -89,21 +89,26 @@ make storybook  # http://localhost:6006
 
 Every UI component in every state, with toolbar switches for **Theme** (light/dark/system) and **Density** (comfortable/compact), plus an **Accessibility** panel that runs axe live.
 
-## 4. What you can see today (end of Gate 0)
+## 4. What you can see today (G1 closed; G2 on main)
 
-- **http://localhost:8080:** pick a demo organization and you are in the operations console shell. Try:
+Gate 0 foundation and Gate 1 identity/tenancy are tagged and closed. Gate 2 core domain (customers, sites, assets, work orders, audit) ships on `main` when CI is green; until then treat G2 surfaces as in progress.
+
+- **http://localhost:8080:** sign in with a demo user (`dana` / `opsgrid-dev-password`), pick an organization, and you are in the operations console. Try:
+  - customer / site / asset / work-order list pages and work-order create + detail transitions
+  - ⌘K command palette search across seeded entities
+  - the audit event list for the active organization
   - the collapsible sidebar (state remembered per device)
   - the account menu (top right) → *Theme* and *Density*
   - narrowing the window below 768 px: navigation becomes a sheet
   - pressing <kbd>Tab</kbd> on page load: a *Skip to main content* link appears
   - the network indicator (turn Wi-Fi off to see *Offline*)
-
-  Each area shows which gate delivers it.
 - **http://localhost:8080/v1/meta:** build information from the contract-generated API.
+- **http://localhost:8080/v1/organizations/{orgId}/…:** tenant-scoped customer, site, asset, work-order, and audit routes (OIDC session required; cross-tenant → 404).
 - **http://localhost:8080/v1/anything-else:** an RFC 9457 problem document (`application/problem+json`) with `requestId` and `traceId`.
 - **http://localhost:9090/readyz:** readiness of PostgreSQL, the schema version and Redis.
 - **Keycloak** admin console → realm `opsgrid` → *Clients → opsgrid-bff*: PKCE S256 required, exact redirect URIs, back-channel logout.
 - **Storybook:** the design system (color tokens, buttons, status badges, priorities, empty states, connection status).
+- **Vite-only fallback:** `pnpm --filter @opsgrid/web dev` on **http://localhost:5173/** when Docker/Compose is unavailable (API routes unreachable until the stack is up).
 
 ## 5. Everyday commands
 

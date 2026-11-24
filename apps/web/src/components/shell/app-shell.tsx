@@ -1,6 +1,7 @@
 import type { MeMembership } from "@opsgrid/api-client";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { useRouteFocus } from "@/lib/use-route-focus";
+import { CommandPalette } from "./command-palette";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 
@@ -18,6 +19,7 @@ export function AppShell({
   children: ReactNode;
 }) {
   useRouteFocus();
+  const [paletteOpen, setPaletteOpen] = useState(false);
   return (
     <div className="flex min-h-dvh bg-canvas">
       <a href="#main-content" className="skip-link">
@@ -25,7 +27,12 @@ export function AppShell({
       </a>
       <Sidebar orgSlug={orgSlug} permissions={membership.permissions} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar orgSlug={orgSlug} memberships={memberships} displayName={displayName} />
+        <Topbar
+          orgSlug={orgSlug}
+          memberships={memberships}
+          displayName={displayName}
+          onOpenPalette={() => setPaletteOpen(true)}
+        />
         <main
           id="main-content"
           tabIndex={-1}
@@ -34,6 +41,7 @@ export function AppShell({
           <div className="mx-auto w-full max-w-7xl">{children}</div>
         </main>
       </div>
+      <CommandPalette orgSlug={orgSlug} open={paletteOpen} onOpenChange={setPaletteOpen} />
     </div>
   );
 }

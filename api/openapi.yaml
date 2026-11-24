@@ -31,6 +31,16 @@ tags:
     description: Authenticated caller identity and memberships
   - name: tenancy
     description: Organizations and membership resolution
+  - name: customers
+    description: Customers and contacts (Gate 2)
+  - name: sites
+    description: Customer sites (Gate 2); authz uses customer.*
+  - name: assets
+    description: Site assets (Gate 2)
+  - name: work-orders
+    description: Work orders, transitions, and notes (Gate 2)
+  - name: audit
+    description: Append-only audit events (Gate 2)
 security:
   - sessionCookie: []
 paths:
@@ -80,6 +90,553 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/Organization" }
         default: { $ref: "#/components/responses/Problem" }
+  /v1/organizations/{orgId}/customers:
+    get:
+      operationId: listCustomers
+      tags: [customers]
+      summary: List customers (keyset pagination)
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Customer page.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomerList" }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createCustomer
+      tags: [customers]
+      summary: Create a customer
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateCustomer" }
+      responses:
+        "201":
+          description: Created customer.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Customer" }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/organizations/{orgId}/customers/{customerId}:
+    get:
+      operationId: getCustomer
+      tags: [customers]
+      summary: Get a customer
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/CustomerId"
+      responses:
+        "200":
+          description: Customer.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Customer" }
+        default: { $ref: "#/components/responses/Problem" }
+    patch:
+      operationId: updateCustomer
+      tags: [customers]
+      summary: Update a customer
+      description: Optimistic concurrency via `version` in the body (G2).
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/CustomerId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateCustomer" }
+      responses:
+        "200":
+          description: Updated customer.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Customer" }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: deleteCustomer
+      tags: [customers]
+      summary: Soft-delete a customer (status → inactive)
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/CustomerId"
+      responses:
+        "204":
+          description: Soft-deleted.
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/organizations/{orgId}/customers/{customerId}/contacts:
+    get:
+      operationId: listCustomerContacts
+      tags: [customers]
+      summary: List contacts for a customer
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/CustomerId"
+      responses:
+        "200":
+          description: Contacts.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomerContactList" }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createCustomerContact
+      tags: [customers]
+      summary: Create a contact
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/CustomerId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateCustomerContact" }
+      responses:
+        "201":
+          description: Created contact.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomerContact" }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/organizations/{orgId}/customers/{customerId}/contacts/{contactId}:
+    patch:
+      operationId: updateCustomerContact
+      tags: [customers]
+      summary: Update a contact
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/CustomerId"
+        - $ref: "#/components/parameters/ContactId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateCustomerContact" }
+      responses:
+        "200":
+          description: Updated contact.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomerContact" }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: deleteCustomerContact
+      tags: [customers]
+      summary: Delete a contact
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/CustomerId"
+        - $ref: "#/components/parameters/ContactId"
+      responses:
+        "204":
+          description: Deleted.
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/organizations/{orgId}/sites:
+    get:
+      operationId: listSites
+      tags: [sites]
+      summary: List sites (keyset pagination)
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Site page.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SiteList" }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createSite
+      tags: [sites]
+      summary: Create a site
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateSite" }
+      responses:
+        "201":
+          description: Created site.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Site" }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/organizations/{orgId}/sites/{siteId}:
+    get:
+      operationId: getSite
+      tags: [sites]
+      summary: Get a site
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/SiteId"
+      responses:
+        "200":
+          description: Site.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Site" }
+        default: { $ref: "#/components/responses/Problem" }
+    patch:
+      operationId: updateSite
+      tags: [sites]
+      summary: Update a site
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/SiteId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateSite" }
+      responses:
+        "200":
+          description: Updated site.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Site" }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: deleteSite
+      tags: [sites]
+      summary: Delete a site
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/SiteId"
+      responses:
+        "204":
+          description: Deleted.
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/organizations/{orgId}/assets:
+    get:
+      operationId: listAssets
+      tags: [assets]
+      summary: List assets (keyset pagination)
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Asset page.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AssetList" }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createAsset
+      tags: [assets]
+      summary: Create an asset
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateAsset" }
+      responses:
+        "201":
+          description: Created asset.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Asset" }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/organizations/{orgId}/assets/{assetId}:
+    get:
+      operationId: getAsset
+      tags: [assets]
+      summary: Get an asset
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/AssetId"
+      responses:
+        "200":
+          description: Asset.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Asset" }
+        default: { $ref: "#/components/responses/Problem" }
+    patch:
+      operationId: updateAsset
+      tags: [assets]
+      summary: Update an asset
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/AssetId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateAsset" }
+      responses:
+        "200":
+          description: Updated asset.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Asset" }
+        default: { $ref: "#/components/responses/Problem" }
+    delete:
+      operationId: deleteAsset
+      tags: [assets]
+      summary: Delete an asset
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/AssetId"
+      responses:
+        "204":
+          description: Deleted.
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/organizations/{orgId}/work-orders:
+    get:
+      operationId: listWorkOrders
+      tags: [work-orders]
+      summary: List work orders
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - name: status
+          in: query
+          required: false
+          schema: { $ref: "#/components/schemas/WorkOrderStatus" }
+        - name: q
+          in: query
+          required: false
+          description: Full-text search over title and description.
+          schema: { type: string, maxLength: 200 }
+      responses:
+        "200":
+          description: Work-order page.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkOrderList" }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createWorkOrder
+      tags: [work-orders]
+      summary: Create a work order (draft)
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateWorkOrder" }
+      responses:
+        "201":
+          description: Created work order.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkOrder" }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/organizations/{orgId}/work-orders/{workOrderId}:
+    get:
+      operationId: getWorkOrder
+      tags: [work-orders]
+      summary: Get a work order
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/WorkOrderId"
+      responses:
+        "200":
+          description: Work order.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkOrder" }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/organizations/{orgId}/work-orders/{workOrderId}/schedule:
+    post:
+      operationId: scheduleWorkOrder
+      tags: [work-orders]
+      summary: Transition work order to scheduled
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/WorkOrderId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Updated work order.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkOrder" }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/organizations/{orgId}/work-orders/{workOrderId}/unschedule:
+    post:
+      operationId: unscheduleWorkOrder
+      tags: [work-orders]
+      summary: Unschedule a work order back to draft
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/WorkOrderId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Updated work order.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkOrder" }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/organizations/{orgId}/work-orders/{workOrderId}/dispatch:
+    post:
+      operationId: dispatchWorkOrder
+      tags: [work-orders]
+      summary: Dispatch a scheduled work order
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/WorkOrderId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Updated work order.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkOrder" }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/organizations/{orgId}/work-orders/{workOrderId}/start:
+    post:
+      operationId: startWorkOrder
+      tags: [work-orders]
+      summary: Start a dispatched work order
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/WorkOrderId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Updated work order.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkOrder" }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/organizations/{orgId}/work-orders/{workOrderId}/block:
+    post:
+      operationId: blockWorkOrder
+      tags: [work-orders]
+      summary: Block an in-progress work order
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/WorkOrderId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Updated work order.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkOrder" }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/organizations/{orgId}/work-orders/{workOrderId}/resume:
+    post:
+      operationId: resumeWorkOrder
+      tags: [work-orders]
+      summary: Resume a blocked work order
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/WorkOrderId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Updated work order.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkOrder" }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/organizations/{orgId}/work-orders/{workOrderId}/complete:
+    post:
+      operationId: completeWorkOrder
+      tags: [work-orders]
+      summary: Complete an in-progress work order
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/WorkOrderId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Updated work order.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkOrder" }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/organizations/{orgId}/work-orders/{workOrderId}/cancel:
+    post:
+      operationId: cancelWorkOrder
+      tags: [work-orders]
+      summary: Cancel a work order
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/WorkOrderId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Updated work order.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkOrder" }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/organizations/{orgId}/work-orders/{workOrderId}/notes:
+    get:
+      operationId: listWorkOrderNotes
+      tags: [work-orders]
+      summary: List notes on a work order
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/WorkOrderId"
+      responses:
+        "200":
+          description: Notes.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkOrderNoteList" }
+        default: { $ref: "#/components/responses/Problem" }
+    post:
+      operationId: createWorkOrderNote
+      tags: [work-orders]
+      summary: Add a note to a work order
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/WorkOrderId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateWorkOrderNote" }
+      responses:
+        "201":
+          description: Created note.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WorkOrderNote" }
+        default: { $ref: "#/components/responses/Problem" }
+  /v1/organizations/{orgId}/audit-events:
+    get:
+      operationId: listAuditEvents
+      tags: [audit]
+      summary: List recent audit events (keyset)
+      parameters:
+        - $ref: "#/components/parameters/OrgId"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: Audit event page.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuditEventList" }
+        default: { $ref: "#/components/responses/Problem" }
 components:
   securitySchemes:
     sessionCookie:
@@ -98,6 +655,49 @@ components:
       schema:
         type: string
         format: uuid
+    CustomerId:
+      name: customerId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ContactId:
+      name: contactId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    SiteId:
+      name: siteId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    AssetId:
+      name: assetId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    WorkOrderId:
+      name: workOrderId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Page size (default 50, max 100).
+      schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque HMAC-signed keyset cursor from a prior page.
+      schema: { type: string, minLength: 1 }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated key for safe POST retries (ADR concurrency).
+      schema: { type: string, minLength: 1, maxLength: 128 }
   responses:
     Problem:
       description: An RFC 9457 problem document.
@@ -159,6 +759,305 @@ components:
           pattern: ^[a-z0-9]+(?:-[a-z0-9]+)*$
           maxLength: 63
         name: { type: string }
+    CustomerStatus:
+      type: string
+      enum: [active, inactive]
+    Customer:
+      type: object
+      additionalProperties: false
+      required: [id, organizationId, name, status, version, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        status: { $ref: "#/components/schemas/CustomerStatus" }
+        version: { type: integer, format: int64, minimum: 1 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    CustomerList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Customer" }
+        nextCursor:
+          type: [string, "null"]
+    CreateCustomer:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        status: { $ref: "#/components/schemas/CustomerStatus" }
+    UpdateCustomer:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        status: { $ref: "#/components/schemas/CustomerStatus" }
+        version: { type: integer, format: int64, minimum: 1 }
+    CustomerContact:
+      type: object
+      additionalProperties: false
+      required: [id, organizationId, customerId, name, isPrimary, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid }
+        customerId: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        email:
+          type: [string, "null"]
+          format: email
+        phone: { type: [string, "null"], maxLength: 64 }
+        title: { type: [string, "null"], maxLength: 120 }
+        isPrimary: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    CustomerContactList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/CustomerContact" }
+    CreateCustomerContact:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        email: { type: string, format: email }
+        phone: { type: string, maxLength: 64 }
+        title: { type: string, maxLength: 120 }
+        isPrimary: { type: boolean }
+    UpdateCustomerContact:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        email: { type: [string, "null"], format: email }
+        phone: { type: [string, "null"], maxLength: 64 }
+        title: { type: [string, "null"], maxLength: 120 }
+        isPrimary: { type: boolean }
+    Site:
+      type: object
+      additionalProperties: false
+      required: [id, organizationId, customerId, name, timezone, version, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid }
+        customerId: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        timezone: { type: string, minLength: 1, maxLength: 64 }
+        addressLine1: { type: [string, "null"] }
+        addressLine2: { type: [string, "null"] }
+        city: { type: [string, "null"] }
+        region: { type: [string, "null"] }
+        postalCode: { type: [string, "null"] }
+        country: { type: [string, "null"] }
+        version: { type: integer, format: int64, minimum: 1 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    SiteList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Site" }
+        nextCursor:
+          type: [string, "null"]
+    CreateSite:
+      type: object
+      additionalProperties: false
+      required: [customerId, name, timezone]
+      properties:
+        customerId: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        timezone: { type: string, minLength: 1, maxLength: 64 }
+        addressLine1: { type: string }
+        addressLine2: { type: string }
+        city: { type: string }
+        region: { type: string }
+        postalCode: { type: string }
+        country: { type: string }
+    UpdateSite:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        timezone: { type: string, minLength: 1, maxLength: 64 }
+        addressLine1: { type: [string, "null"] }
+        addressLine2: { type: [string, "null"] }
+        city: { type: [string, "null"] }
+        region: { type: [string, "null"] }
+        postalCode: { type: [string, "null"] }
+        country: { type: [string, "null"] }
+        version: { type: integer, format: int64, minimum: 1 }
+    AssetStatus:
+      type: string
+      enum: [active, inactive, retired]
+    Asset:
+      type: object
+      additionalProperties: false
+      required: [id, organizationId, siteId, name, status, version, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid }
+        siteId: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        status: { $ref: "#/components/schemas/AssetStatus" }
+        version: { type: integer, format: int64, minimum: 1 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    AssetList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Asset" }
+        nextCursor:
+          type: [string, "null"]
+    CreateAsset:
+      type: object
+      additionalProperties: false
+      required: [siteId, name]
+      properties:
+        siteId: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        status: { $ref: "#/components/schemas/AssetStatus" }
+    UpdateAsset:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        status: { $ref: "#/components/schemas/AssetStatus" }
+        version: { type: integer, format: int64, minimum: 1 }
+    WorkOrderStatus:
+      type: string
+      enum: [draft, scheduled, dispatched, in_progress, blocked, completed, cancelled]
+    WorkOrderPriority:
+      type: string
+      enum: [low, normal, high, urgent]
+    WorkOrder:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - organizationId
+        - number
+        - title
+        - status
+        - priority
+        - customerId
+        - siteId
+        - version
+        - createdAt
+        - updatedAt
+        - allowedCommands
+      properties:
+        id: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid }
+        number: { type: integer, format: int64, minimum: 1 }
+        title: { type: string, minLength: 1, maxLength: 300 }
+        description: { type: [string, "null"] }
+        status: { $ref: "#/components/schemas/WorkOrderStatus" }
+        priority: { $ref: "#/components/schemas/WorkOrderPriority" }
+        customerId: { type: string, format: uuid }
+        siteId: { type: string, format: uuid }
+        assetId: { type: [string, "null"], format: uuid }
+        locationId: { type: [string, "null"], format: uuid }
+        version: { type: integer, format: int64, minimum: 1 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        allowedCommands:
+          type: array
+          items: { $ref: "#/components/schemas/WorkOrderCommand" }
+    WorkOrderCommand:
+      type: string
+      enum: [schedule, unschedule, dispatch, start, block, resume, complete, cancel]
+    WorkOrderList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/WorkOrder" }
+        nextCursor:
+          type: [string, "null"]
+    CreateWorkOrder:
+      type: object
+      additionalProperties: false
+      required: [title, customerId, siteId]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 300 }
+        description: { type: string }
+        priority: { $ref: "#/components/schemas/WorkOrderPriority" }
+        customerId: { type: string, format: uuid }
+        siteId: { type: string, format: uuid }
+        assetId: { type: string, format: uuid }
+        locationId: { type: string, format: uuid }
+    WorkOrderNote:
+      type: object
+      additionalProperties: false
+      required: [id, organizationId, workOrderId, authorUserId, body, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid }
+        workOrderId: { type: string, format: uuid }
+        authorUserId: { type: string, format: uuid }
+        body: { type: string, minLength: 1, maxLength: 8000 }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    WorkOrderNoteList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/WorkOrderNote" }
+    CreateWorkOrderNote:
+      type: object
+      additionalProperties: false
+      required: [body]
+      properties:
+        body: { type: string, minLength: 1, maxLength: 8000 }
+    AuditEvent:
+      type: object
+      additionalProperties: false
+      required: [id, organizationId, entityType, entityId, action, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        organizationId: { type: string, format: uuid }
+        actorUserId: { type: [string, "null"], format: uuid }
+        entityType: { type: string }
+        entityId: { type: string, format: uuid }
+        action: { type: string }
+        requestId: { type: [string, "null"] }
+        before: { type: [object, "null"], additionalProperties: true }
+        after: { type: [object, "null"], additionalProperties: true }
+        createdAt: { type: string, format: date-time }
+    AuditEventList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AuditEvent" }
+        nextCursor:
+          type: [string, "null"]
     MembershipRole:
       type: string
       enum: [owner, admin, dispatcher, technician, viewer]

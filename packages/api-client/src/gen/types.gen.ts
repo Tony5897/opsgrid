@@ -41,6 +41,222 @@ export type Organization = {
     name: string;
 };
 
+export type CustomerStatus = 'active' | 'inactive';
+
+export type Customer = {
+    id: string;
+    organizationId: string;
+    name: string;
+    status: CustomerStatus;
+    version: number;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type CustomerList = {
+    items: Array<Customer>;
+    nextCursor?: string | null;
+};
+
+export type CreateCustomer = {
+    name: string;
+    status?: CustomerStatus;
+};
+
+export type UpdateCustomer = {
+    name?: string;
+    status?: CustomerStatus;
+    version: number;
+};
+
+export type CustomerContact = {
+    id: string;
+    organizationId: string;
+    customerId: string;
+    name: string;
+    email?: string | null;
+    phone?: string | null;
+    title?: string | null;
+    isPrimary: boolean;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type CustomerContactList = {
+    items: Array<CustomerContact>;
+};
+
+export type CreateCustomerContact = {
+    name: string;
+    email?: string;
+    phone?: string;
+    title?: string;
+    isPrimary?: boolean;
+};
+
+export type UpdateCustomerContact = {
+    name?: string;
+    email?: string | null;
+    phone?: string | null;
+    title?: string | null;
+    isPrimary?: boolean;
+};
+
+export type Site = {
+    id: string;
+    organizationId: string;
+    customerId: string;
+    name: string;
+    timezone: string;
+    addressLine1?: string | null;
+    addressLine2?: string | null;
+    city?: string | null;
+    region?: string | null;
+    postalCode?: string | null;
+    country?: string | null;
+    version: number;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type SiteList = {
+    items: Array<Site>;
+    nextCursor?: string | null;
+};
+
+export type CreateSite = {
+    customerId: string;
+    name: string;
+    timezone: string;
+    addressLine1?: string;
+    addressLine2?: string;
+    city?: string;
+    region?: string;
+    postalCode?: string;
+    country?: string;
+};
+
+export type UpdateSite = {
+    name?: string;
+    timezone?: string;
+    addressLine1?: string | null;
+    addressLine2?: string | null;
+    city?: string | null;
+    region?: string | null;
+    postalCode?: string | null;
+    country?: string | null;
+    version: number;
+};
+
+export type AssetStatus = 'active' | 'inactive' | 'retired';
+
+export type Asset = {
+    id: string;
+    organizationId: string;
+    siteId: string;
+    name: string;
+    status: AssetStatus;
+    version: number;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type AssetList = {
+    items: Array<Asset>;
+    nextCursor?: string | null;
+};
+
+export type CreateAsset = {
+    siteId: string;
+    name: string;
+    status?: AssetStatus;
+};
+
+export type UpdateAsset = {
+    name?: string;
+    status?: AssetStatus;
+    version: number;
+};
+
+export type WorkOrderStatus = 'draft' | 'scheduled' | 'dispatched' | 'in_progress' | 'blocked' | 'completed' | 'cancelled';
+
+export type WorkOrderPriority = 'low' | 'normal' | 'high' | 'urgent';
+
+export type WorkOrder = {
+    id: string;
+    organizationId: string;
+    number: number;
+    title: string;
+    description?: string | null;
+    status: WorkOrderStatus;
+    priority: WorkOrderPriority;
+    customerId: string;
+    siteId: string;
+    assetId?: string | null;
+    locationId?: string | null;
+    version: number;
+    createdAt: string;
+    updatedAt: string;
+    allowedCommands: Array<WorkOrderCommand>;
+};
+
+export type WorkOrderCommand = 'schedule' | 'unschedule' | 'dispatch' | 'start' | 'block' | 'resume' | 'complete' | 'cancel';
+
+export type WorkOrderList = {
+    items: Array<WorkOrder>;
+    nextCursor?: string | null;
+};
+
+export type CreateWorkOrder = {
+    title: string;
+    description?: string;
+    priority?: WorkOrderPriority;
+    customerId: string;
+    siteId: string;
+    assetId?: string;
+    locationId?: string;
+};
+
+export type WorkOrderNote = {
+    id: string;
+    organizationId: string;
+    workOrderId: string;
+    authorUserId: string;
+    body: string;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type WorkOrderNoteList = {
+    items: Array<WorkOrderNote>;
+};
+
+export type CreateWorkOrderNote = {
+    body: string;
+};
+
+export type AuditEvent = {
+    id: string;
+    organizationId: string;
+    actorUserId?: string | null;
+    entityType: string;
+    entityId: string;
+    action: string;
+    requestId?: string | null;
+    before?: {
+        [key: string]: unknown;
+    } | null;
+    after?: {
+        [key: string]: unknown;
+    } | null;
+    createdAt: string;
+};
+
+export type AuditEventList = {
+    items: Array<AuditEvent>;
+    nextCursor?: string | null;
+};
+
 export type MembershipRole = 'owner' | 'admin' | 'dispatcher' | 'technician' | 'viewer';
 
 /**
@@ -75,6 +291,31 @@ export type Problem = {
  * Organization UUID (not the URL slug used by the SPA).
  */
 export type OrgId = string;
+
+export type CustomerId = string;
+
+export type ContactId = string;
+
+export type SiteId = string;
+
+export type AssetId = string;
+
+export type WorkOrderId = string;
+
+/**
+ * Page size (default 50, max 100).
+ */
+export type Limit = number;
+
+/**
+ * Opaque HMAC-signed keyset cursor from a prior page.
+ */
+export type Cursor = string;
+
+/**
+ * Client-generated key for safe POST retries (ADR concurrency).
+ */
+export type IdempotencyKey = string;
 
 export type GetMetaData = {
     body?: never;
@@ -155,3 +396,1153 @@ export type GetOrganizationResponses = {
 };
 
 export type GetOrganizationResponse = GetOrganizationResponses[keyof GetOrganizationResponses];
+
+export type ListCustomersData = {
+    body?: never;
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+    };
+    query?: {
+        /**
+         * Page size (default 50, max 100).
+         */
+        limit?: number;
+        /**
+         * Opaque HMAC-signed keyset cursor from a prior page.
+         */
+        cursor?: string;
+    };
+    url: '/v1/organizations/{orgId}/customers';
+};
+
+export type ListCustomersErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type ListCustomersError = ListCustomersErrors[keyof ListCustomersErrors];
+
+export type ListCustomersResponses = {
+    /**
+     * Customer page.
+     */
+    200: CustomerList;
+};
+
+export type ListCustomersResponse = ListCustomersResponses[keyof ListCustomersResponses];
+
+export type CreateCustomerData = {
+    body: CreateCustomer;
+    headers: {
+        /**
+         * Client-generated key for safe POST retries (ADR concurrency).
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/customers';
+};
+
+export type CreateCustomerErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type CreateCustomerError = CreateCustomerErrors[keyof CreateCustomerErrors];
+
+export type CreateCustomerResponses = {
+    /**
+     * Created customer.
+     */
+    201: Customer;
+};
+
+export type CreateCustomerResponse = CreateCustomerResponses[keyof CreateCustomerResponses];
+
+export type DeleteCustomerData = {
+    body?: never;
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+        customerId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/customers/{customerId}';
+};
+
+export type DeleteCustomerErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type DeleteCustomerError = DeleteCustomerErrors[keyof DeleteCustomerErrors];
+
+export type DeleteCustomerResponses = {
+    /**
+     * Soft-deleted.
+     */
+    204: void;
+};
+
+export type DeleteCustomerResponse = DeleteCustomerResponses[keyof DeleteCustomerResponses];
+
+export type GetCustomerData = {
+    body?: never;
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+        customerId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/customers/{customerId}';
+};
+
+export type GetCustomerErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type GetCustomerError = GetCustomerErrors[keyof GetCustomerErrors];
+
+export type GetCustomerResponses = {
+    /**
+     * Customer.
+     */
+    200: Customer;
+};
+
+export type GetCustomerResponse = GetCustomerResponses[keyof GetCustomerResponses];
+
+export type UpdateCustomerData = {
+    body: UpdateCustomer;
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+        customerId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/customers/{customerId}';
+};
+
+export type UpdateCustomerErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type UpdateCustomerError = UpdateCustomerErrors[keyof UpdateCustomerErrors];
+
+export type UpdateCustomerResponses = {
+    /**
+     * Updated customer.
+     */
+    200: Customer;
+};
+
+export type UpdateCustomerResponse = UpdateCustomerResponses[keyof UpdateCustomerResponses];
+
+export type ListCustomerContactsData = {
+    body?: never;
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+        customerId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/customers/{customerId}/contacts';
+};
+
+export type ListCustomerContactsErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type ListCustomerContactsError = ListCustomerContactsErrors[keyof ListCustomerContactsErrors];
+
+export type ListCustomerContactsResponses = {
+    /**
+     * Contacts.
+     */
+    200: CustomerContactList;
+};
+
+export type ListCustomerContactsResponse = ListCustomerContactsResponses[keyof ListCustomerContactsResponses];
+
+export type CreateCustomerContactData = {
+    body: CreateCustomerContact;
+    headers: {
+        /**
+         * Client-generated key for safe POST retries (ADR concurrency).
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+        customerId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/customers/{customerId}/contacts';
+};
+
+export type CreateCustomerContactErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type CreateCustomerContactError = CreateCustomerContactErrors[keyof CreateCustomerContactErrors];
+
+export type CreateCustomerContactResponses = {
+    /**
+     * Created contact.
+     */
+    201: CustomerContact;
+};
+
+export type CreateCustomerContactResponse = CreateCustomerContactResponses[keyof CreateCustomerContactResponses];
+
+export type DeleteCustomerContactData = {
+    body?: never;
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+        customerId: string;
+        contactId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/customers/{customerId}/contacts/{contactId}';
+};
+
+export type DeleteCustomerContactErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type DeleteCustomerContactError = DeleteCustomerContactErrors[keyof DeleteCustomerContactErrors];
+
+export type DeleteCustomerContactResponses = {
+    /**
+     * Deleted.
+     */
+    204: void;
+};
+
+export type DeleteCustomerContactResponse = DeleteCustomerContactResponses[keyof DeleteCustomerContactResponses];
+
+export type UpdateCustomerContactData = {
+    body: UpdateCustomerContact;
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+        customerId: string;
+        contactId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/customers/{customerId}/contacts/{contactId}';
+};
+
+export type UpdateCustomerContactErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type UpdateCustomerContactError = UpdateCustomerContactErrors[keyof UpdateCustomerContactErrors];
+
+export type UpdateCustomerContactResponses = {
+    /**
+     * Updated contact.
+     */
+    200: CustomerContact;
+};
+
+export type UpdateCustomerContactResponse = UpdateCustomerContactResponses[keyof UpdateCustomerContactResponses];
+
+export type ListSitesData = {
+    body?: never;
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+    };
+    query?: {
+        /**
+         * Page size (default 50, max 100).
+         */
+        limit?: number;
+        /**
+         * Opaque HMAC-signed keyset cursor from a prior page.
+         */
+        cursor?: string;
+    };
+    url: '/v1/organizations/{orgId}/sites';
+};
+
+export type ListSitesErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type ListSitesError = ListSitesErrors[keyof ListSitesErrors];
+
+export type ListSitesResponses = {
+    /**
+     * Site page.
+     */
+    200: SiteList;
+};
+
+export type ListSitesResponse = ListSitesResponses[keyof ListSitesResponses];
+
+export type CreateSiteData = {
+    body: CreateSite;
+    headers: {
+        /**
+         * Client-generated key for safe POST retries (ADR concurrency).
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/sites';
+};
+
+export type CreateSiteErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type CreateSiteError = CreateSiteErrors[keyof CreateSiteErrors];
+
+export type CreateSiteResponses = {
+    /**
+     * Created site.
+     */
+    201: Site;
+};
+
+export type CreateSiteResponse = CreateSiteResponses[keyof CreateSiteResponses];
+
+export type DeleteSiteData = {
+    body?: never;
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+        siteId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/sites/{siteId}';
+};
+
+export type DeleteSiteErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type DeleteSiteError = DeleteSiteErrors[keyof DeleteSiteErrors];
+
+export type DeleteSiteResponses = {
+    /**
+     * Deleted.
+     */
+    204: void;
+};
+
+export type DeleteSiteResponse = DeleteSiteResponses[keyof DeleteSiteResponses];
+
+export type GetSiteData = {
+    body?: never;
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+        siteId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/sites/{siteId}';
+};
+
+export type GetSiteErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type GetSiteError = GetSiteErrors[keyof GetSiteErrors];
+
+export type GetSiteResponses = {
+    /**
+     * Site.
+     */
+    200: Site;
+};
+
+export type GetSiteResponse = GetSiteResponses[keyof GetSiteResponses];
+
+export type UpdateSiteData = {
+    body: UpdateSite;
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+        siteId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/sites/{siteId}';
+};
+
+export type UpdateSiteErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type UpdateSiteError = UpdateSiteErrors[keyof UpdateSiteErrors];
+
+export type UpdateSiteResponses = {
+    /**
+     * Updated site.
+     */
+    200: Site;
+};
+
+export type UpdateSiteResponse = UpdateSiteResponses[keyof UpdateSiteResponses];
+
+export type ListAssetsData = {
+    body?: never;
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+    };
+    query?: {
+        /**
+         * Page size (default 50, max 100).
+         */
+        limit?: number;
+        /**
+         * Opaque HMAC-signed keyset cursor from a prior page.
+         */
+        cursor?: string;
+    };
+    url: '/v1/organizations/{orgId}/assets';
+};
+
+export type ListAssetsErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type ListAssetsError = ListAssetsErrors[keyof ListAssetsErrors];
+
+export type ListAssetsResponses = {
+    /**
+     * Asset page.
+     */
+    200: AssetList;
+};
+
+export type ListAssetsResponse = ListAssetsResponses[keyof ListAssetsResponses];
+
+export type CreateAssetData = {
+    body: CreateAsset;
+    headers: {
+        /**
+         * Client-generated key for safe POST retries (ADR concurrency).
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/assets';
+};
+
+export type CreateAssetErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type CreateAssetError = CreateAssetErrors[keyof CreateAssetErrors];
+
+export type CreateAssetResponses = {
+    /**
+     * Created asset.
+     */
+    201: Asset;
+};
+
+export type CreateAssetResponse = CreateAssetResponses[keyof CreateAssetResponses];
+
+export type DeleteAssetData = {
+    body?: never;
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+        assetId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/assets/{assetId}';
+};
+
+export type DeleteAssetErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type DeleteAssetError = DeleteAssetErrors[keyof DeleteAssetErrors];
+
+export type DeleteAssetResponses = {
+    /**
+     * Deleted.
+     */
+    204: void;
+};
+
+export type DeleteAssetResponse = DeleteAssetResponses[keyof DeleteAssetResponses];
+
+export type GetAssetData = {
+    body?: never;
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+        assetId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/assets/{assetId}';
+};
+
+export type GetAssetErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type GetAssetError = GetAssetErrors[keyof GetAssetErrors];
+
+export type GetAssetResponses = {
+    /**
+     * Asset.
+     */
+    200: Asset;
+};
+
+export type GetAssetResponse = GetAssetResponses[keyof GetAssetResponses];
+
+export type UpdateAssetData = {
+    body: UpdateAsset;
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+        assetId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/assets/{assetId}';
+};
+
+export type UpdateAssetErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type UpdateAssetError = UpdateAssetErrors[keyof UpdateAssetErrors];
+
+export type UpdateAssetResponses = {
+    /**
+     * Updated asset.
+     */
+    200: Asset;
+};
+
+export type UpdateAssetResponse = UpdateAssetResponses[keyof UpdateAssetResponses];
+
+export type ListWorkOrdersData = {
+    body?: never;
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+    };
+    query?: {
+        /**
+         * Page size (default 50, max 100).
+         */
+        limit?: number;
+        /**
+         * Opaque HMAC-signed keyset cursor from a prior page.
+         */
+        cursor?: string;
+        status?: WorkOrderStatus;
+        /**
+         * Full-text search over title and description.
+         */
+        q?: string;
+    };
+    url: '/v1/organizations/{orgId}/work-orders';
+};
+
+export type ListWorkOrdersErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type ListWorkOrdersError = ListWorkOrdersErrors[keyof ListWorkOrdersErrors];
+
+export type ListWorkOrdersResponses = {
+    /**
+     * Work-order page.
+     */
+    200: WorkOrderList;
+};
+
+export type ListWorkOrdersResponse = ListWorkOrdersResponses[keyof ListWorkOrdersResponses];
+
+export type CreateWorkOrderData = {
+    body: CreateWorkOrder;
+    headers: {
+        /**
+         * Client-generated key for safe POST retries (ADR concurrency).
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/work-orders';
+};
+
+export type CreateWorkOrderErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type CreateWorkOrderError = CreateWorkOrderErrors[keyof CreateWorkOrderErrors];
+
+export type CreateWorkOrderResponses = {
+    /**
+     * Created work order.
+     */
+    201: WorkOrder;
+};
+
+export type CreateWorkOrderResponse = CreateWorkOrderResponses[keyof CreateWorkOrderResponses];
+
+export type GetWorkOrderData = {
+    body?: never;
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+        workOrderId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/work-orders/{workOrderId}';
+};
+
+export type GetWorkOrderErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type GetWorkOrderError = GetWorkOrderErrors[keyof GetWorkOrderErrors];
+
+export type GetWorkOrderResponses = {
+    /**
+     * Work order.
+     */
+    200: WorkOrder;
+};
+
+export type GetWorkOrderResponse = GetWorkOrderResponses[keyof GetWorkOrderResponses];
+
+export type ScheduleWorkOrderData = {
+    body?: never;
+    headers: {
+        /**
+         * Client-generated key for safe POST retries (ADR concurrency).
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+        workOrderId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/work-orders/{workOrderId}/schedule';
+};
+
+export type ScheduleWorkOrderErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type ScheduleWorkOrderError = ScheduleWorkOrderErrors[keyof ScheduleWorkOrderErrors];
+
+export type ScheduleWorkOrderResponses = {
+    /**
+     * Updated work order.
+     */
+    200: WorkOrder;
+};
+
+export type ScheduleWorkOrderResponse = ScheduleWorkOrderResponses[keyof ScheduleWorkOrderResponses];
+
+export type UnscheduleWorkOrderData = {
+    body?: never;
+    headers: {
+        /**
+         * Client-generated key for safe POST retries (ADR concurrency).
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+        workOrderId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/work-orders/{workOrderId}/unschedule';
+};
+
+export type UnscheduleWorkOrderErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type UnscheduleWorkOrderError = UnscheduleWorkOrderErrors[keyof UnscheduleWorkOrderErrors];
+
+export type UnscheduleWorkOrderResponses = {
+    /**
+     * Updated work order.
+     */
+    200: WorkOrder;
+};
+
+export type UnscheduleWorkOrderResponse = UnscheduleWorkOrderResponses[keyof UnscheduleWorkOrderResponses];
+
+export type DispatchWorkOrderData = {
+    body?: never;
+    headers: {
+        /**
+         * Client-generated key for safe POST retries (ADR concurrency).
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+        workOrderId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/work-orders/{workOrderId}/dispatch';
+};
+
+export type DispatchWorkOrderErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type DispatchWorkOrderError = DispatchWorkOrderErrors[keyof DispatchWorkOrderErrors];
+
+export type DispatchWorkOrderResponses = {
+    /**
+     * Updated work order.
+     */
+    200: WorkOrder;
+};
+
+export type DispatchWorkOrderResponse = DispatchWorkOrderResponses[keyof DispatchWorkOrderResponses];
+
+export type StartWorkOrderData = {
+    body?: never;
+    headers: {
+        /**
+         * Client-generated key for safe POST retries (ADR concurrency).
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+        workOrderId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/work-orders/{workOrderId}/start';
+};
+
+export type StartWorkOrderErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type StartWorkOrderError = StartWorkOrderErrors[keyof StartWorkOrderErrors];
+
+export type StartWorkOrderResponses = {
+    /**
+     * Updated work order.
+     */
+    200: WorkOrder;
+};
+
+export type StartWorkOrderResponse = StartWorkOrderResponses[keyof StartWorkOrderResponses];
+
+export type BlockWorkOrderData = {
+    body?: never;
+    headers: {
+        /**
+         * Client-generated key for safe POST retries (ADR concurrency).
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+        workOrderId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/work-orders/{workOrderId}/block';
+};
+
+export type BlockWorkOrderErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type BlockWorkOrderError = BlockWorkOrderErrors[keyof BlockWorkOrderErrors];
+
+export type BlockWorkOrderResponses = {
+    /**
+     * Updated work order.
+     */
+    200: WorkOrder;
+};
+
+export type BlockWorkOrderResponse = BlockWorkOrderResponses[keyof BlockWorkOrderResponses];
+
+export type ResumeWorkOrderData = {
+    body?: never;
+    headers: {
+        /**
+         * Client-generated key for safe POST retries (ADR concurrency).
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+        workOrderId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/work-orders/{workOrderId}/resume';
+};
+
+export type ResumeWorkOrderErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type ResumeWorkOrderError = ResumeWorkOrderErrors[keyof ResumeWorkOrderErrors];
+
+export type ResumeWorkOrderResponses = {
+    /**
+     * Updated work order.
+     */
+    200: WorkOrder;
+};
+
+export type ResumeWorkOrderResponse = ResumeWorkOrderResponses[keyof ResumeWorkOrderResponses];
+
+export type CompleteWorkOrderData = {
+    body?: never;
+    headers: {
+        /**
+         * Client-generated key for safe POST retries (ADR concurrency).
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+        workOrderId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/work-orders/{workOrderId}/complete';
+};
+
+export type CompleteWorkOrderErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type CompleteWorkOrderError = CompleteWorkOrderErrors[keyof CompleteWorkOrderErrors];
+
+export type CompleteWorkOrderResponses = {
+    /**
+     * Updated work order.
+     */
+    200: WorkOrder;
+};
+
+export type CompleteWorkOrderResponse = CompleteWorkOrderResponses[keyof CompleteWorkOrderResponses];
+
+export type CancelWorkOrderData = {
+    body?: never;
+    headers: {
+        /**
+         * Client-generated key for safe POST retries (ADR concurrency).
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+        workOrderId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/work-orders/{workOrderId}/cancel';
+};
+
+export type CancelWorkOrderErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type CancelWorkOrderError = CancelWorkOrderErrors[keyof CancelWorkOrderErrors];
+
+export type CancelWorkOrderResponses = {
+    /**
+     * Updated work order.
+     */
+    200: WorkOrder;
+};
+
+export type CancelWorkOrderResponse = CancelWorkOrderResponses[keyof CancelWorkOrderResponses];
+
+export type ListWorkOrderNotesData = {
+    body?: never;
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+        workOrderId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/work-orders/{workOrderId}/notes';
+};
+
+export type ListWorkOrderNotesErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type ListWorkOrderNotesError = ListWorkOrderNotesErrors[keyof ListWorkOrderNotesErrors];
+
+export type ListWorkOrderNotesResponses = {
+    /**
+     * Notes.
+     */
+    200: WorkOrderNoteList;
+};
+
+export type ListWorkOrderNotesResponse = ListWorkOrderNotesResponses[keyof ListWorkOrderNotesResponses];
+
+export type CreateWorkOrderNoteData = {
+    body: CreateWorkOrderNote;
+    headers: {
+        /**
+         * Client-generated key for safe POST retries (ADR concurrency).
+         */
+        'Idempotency-Key': string;
+    };
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+        workOrderId: string;
+    };
+    query?: never;
+    url: '/v1/organizations/{orgId}/work-orders/{workOrderId}/notes';
+};
+
+export type CreateWorkOrderNoteErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type CreateWorkOrderNoteError = CreateWorkOrderNoteErrors[keyof CreateWorkOrderNoteErrors];
+
+export type CreateWorkOrderNoteResponses = {
+    /**
+     * Created note.
+     */
+    201: WorkOrderNote;
+};
+
+export type CreateWorkOrderNoteResponse = CreateWorkOrderNoteResponses[keyof CreateWorkOrderNoteResponses];
+
+export type ListAuditEventsData = {
+    body?: never;
+    path: {
+        /**
+         * Organization UUID (not the URL slug used by the SPA).
+         */
+        orgId: string;
+    };
+    query?: {
+        /**
+         * Page size (default 50, max 100).
+         */
+        limit?: number;
+        /**
+         * Opaque HMAC-signed keyset cursor from a prior page.
+         */
+        cursor?: string;
+    };
+    url: '/v1/organizations/{orgId}/audit-events';
+};
+
+export type ListAuditEventsErrors = {
+    /**
+     * An RFC 9457 problem document.
+     */
+    default: Problem;
+};
+
+export type ListAuditEventsError = ListAuditEventsErrors[keyof ListAuditEventsErrors];
+
+export type ListAuditEventsResponses = {
+    /**
+     * Audit event page.
+     */
+    200: AuditEventList;
+};
+
+export type ListAuditEventsResponse = ListAuditEventsResponses[keyof ListAuditEventsResponses];

@@ -6,6 +6,26 @@ export {
   newIdempotencyKey,
   setRedirectOnAuthRequired,
 } from "./fetch.ts";
-export type { Me, MeMembership, MembershipRole, MeUser, Organization } from "./gen/types.gen.ts";
+export type {
+  Asset,
+  AssetList,
+  AuditEvent,
+  AuditEventList,
+  CreateCustomer,
+  CreateWorkOrder,
+  Customer,
+  CustomerList,
+  Me,
+  MeMembership,
+  MembershipRole,
+  MeUser,
+  Organization,
+  Site,
+  SiteList,
+  WorkOrder,
+  WorkOrderCommand,
+  WorkOrderList,
+  WorkOrderStatus,
+} from "./gen/types.gen.ts";
 export type { FieldError, Problem, ProblemCode } from "./problem.ts";
 export { ApiError, NetworkError, toProblem } from "./problem.ts";

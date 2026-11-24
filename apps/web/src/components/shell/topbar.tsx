@@ -13,10 +13,12 @@ export function Topbar({
   orgSlug,
   memberships,
   displayName,
+  onOpenPalette,
 }: {
   orgSlug: string;
   memberships: MeMembership[];
   displayName: string;
+  onOpenPalette?: () => void;
 }) {
   const online = useOnlineStatus();
   const permissions = memberships.find((m) => m.slug === orgSlug)?.permissions ?? [];
@@ -28,13 +30,13 @@ export function Topbar({
       </div>
 
       <div className="ml-auto flex items-center gap-1 sm:gap-2">
-        <Tooltip content="Search and commands arrive in Gate 2">
+        <Tooltip content="Jump to a page (⌘K)">
           <Button
             variant="secondary"
             size="sm"
             className="w-9 px-0 text-text-secondary sm:w-56 sm:justify-start sm:px-3"
-            aria-disabled="true"
-            aria-label="Search (coming in Gate 2)"
+            aria-label="Open command palette"
+            onClick={onOpenPalette}
           >
             <SearchIcon aria-hidden />
             <span className="hidden sm:inline">Search…</span>

@@ -236,10 +236,10 @@ CREATE POLICY tenant_isolation ON app.<t> TO opsgrid_app, opsgrid_worker
 00007 technician_profiles (skills text[], home_location_id, color)
 00008 work_orders (number per org UNIQUE(org, number), requested_window tstzrange, priority, status, version, search tsvector GENERATED)
 00009 assignments + CHECK(ends_at > starts_at) + EXCLUDE overlap (overview) + partial UNIQUE(work_order_id) WHERE status IN active
-00010 work_order_notes, attachments
-00011 audit_events (append-only, monthly partitions via pg_partman-free simple scheme: declarative RANGE partitions created by worker job)
-00012 outbox_events + NOTIFY trigger
-00013 idempotency_keys, processed_messages
+00010 work_order_notes (attachments deferred)
+00011 audit_events (append-only; partitioning deferred)
+00012 outbox_events + NOTIFY trigger (placeholder until G6)
+00013 idempotency_keys (processed_messages deferred with outbox)
 00014 report_jobs
 00015 indexes justified by access patterns (each with a comment referencing the query name)
 ```
@@ -376,7 +376,7 @@ WP: migrations 00002–00003; OIDC BFF (§4.11); sessions; `/v1/me`; org resolut
 **Exit proofs:** the overview's 4 hostile statements as tests; removed member denied on the next request; RLS fail-closed when context is missing (`rls_context_missing` path returns zero rows/denies); runtime role is not owner/BYPASSRLS (schema test); session fixation (ID rotates on login); CSRF cross-site POST rejected.
 
 ### G2 — Core domain (L)
-WP: migrations 00005–00008, 00010 (notes); customers/sites/assets CRUD; work orders with the state machine, audit, per-org numbering; keyset pagination + filters; search; **UX:** Work Orders list, Work Order Detail (header actions from the state machine), Customers/Sites/Assets pages, Create WO dialog (RHF+Zod, Idempotency-Key per intent), skeleton/empty/error states, ⌘K palette (navigate + search).
+WP: migrations 00005–00008, 00010 (notes-only; attachments later), 00011 (audit_events); customers/sites/assets CRUD; work orders with the state machine, audit, per-org numbering; keyset pagination + filters; search; **UX:** Work Orders list, Work Order Detail (header actions from the state machine), Customers/Sites/Assets pages, Create WO dialog (RHF+Zod, Idempotency-Key per intent), skeleton/empty/error states, ⌘K palette (navigate + search).
 **Exit:** exhaustive + property state-machine tests; composite-FK cross-org insert rejected; every mutation writes audit (an integration test asserts audit rows per command); OpenAPI codegen diff clean; Storybook coverage for all new components.
 
 ### G3 — Scheduling (L) — *first systems showcase*
@@ -392,7 +392,7 @@ WP: gateway (§4.10) single node → Redis Pub/Sub multi-node (run 2 API replica
 **Exit:** Playwright dispatcher→technician live assignment (<500ms p95 local); technician offline → server changes → reconnect → UI equals the DB (convergence); unauthorized topic subscribe → error + metric; slow-consumer test (synctest + integration) disconnects at the bound and memory stays flat; WS works across 2 API nodes.
 
 ### G6 — Async reliability (L)
-WP: outbox (migration 00011 + LISTEN/NOTIFY), relay, Streams consumer groups, retry ZSET scheduler, XAUTOCLAIM, DLQ + redrive, processed_messages, notification worker (Mailpit), **UX:** Platform Health screen + DLQ table.
+WP: outbox (migration 00012 + LISTEN/NOTIFY), relay, Streams consumer groups, retry ZSET scheduler, XAUTOCLAIM, DLQ + redrive, processed_messages, notification worker (Mailpit), **UX:** Platform Health screen + DLQ table.
 **Exit:** the overview's 7-item async checklist + outbox crash cases A–D as `test/failure/` scenarios (process kill at injected points via a `FAILPOINT` env hook compiled only under the `failpoints` build tag).
 
 ### G7 — Files & reports (M)

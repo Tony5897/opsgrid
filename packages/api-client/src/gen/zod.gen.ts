@@ -22,6 +22,244 @@ export const zOrganization = z.object({
     name: z.string()
 });
 
+export const zCustomerStatus = z.enum(['active', 'inactive']);
+
+export const zCustomer = z.object({
+    id: z.uuid(),
+    organizationId: z.uuid(),
+    name: z.string().min(1).max(200),
+    status: zCustomerStatus,
+    version: z.coerce.bigint().gte(BigInt(1)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime()
+});
+
+export const zCustomerList = z.object({
+    items: z.array(zCustomer),
+    nextCursor: z.string().nullish()
+});
+
+export const zCreateCustomer = z.object({
+    name: z.string().min(1).max(200),
+    status: zCustomerStatus.optional()
+});
+
+export const zUpdateCustomer = z.object({
+    name: z.string().min(1).max(200).optional(),
+    status: zCustomerStatus.optional(),
+    version: z.coerce.bigint().gte(BigInt(1)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
+});
+
+export const zCustomerContact = z.object({
+    id: z.uuid(),
+    organizationId: z.uuid(),
+    customerId: z.uuid(),
+    name: z.string().min(1).max(200),
+    email: z.email().nullish(),
+    phone: z.string().max(64).nullish(),
+    title: z.string().max(120).nullish(),
+    isPrimary: z.boolean(),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime()
+});
+
+export const zCustomerContactList = z.object({
+    items: z.array(zCustomerContact)
+});
+
+export const zCreateCustomerContact = z.object({
+    name: z.string().min(1).max(200),
+    email: z.email().optional(),
+    phone: z.string().max(64).optional(),
+    title: z.string().max(120).optional(),
+    isPrimary: z.boolean().optional()
+});
+
+export const zUpdateCustomerContact = z.object({
+    name: z.string().min(1).max(200).optional(),
+    email: z.email().nullish(),
+    phone: z.string().max(64).nullish(),
+    title: z.string().max(120).nullish(),
+    isPrimary: z.boolean().optional()
+});
+
+export const zSite = z.object({
+    id: z.uuid(),
+    organizationId: z.uuid(),
+    customerId: z.uuid(),
+    name: z.string().min(1).max(200),
+    timezone: z.string().min(1).max(64),
+    addressLine1: z.string().nullish(),
+    addressLine2: z.string().nullish(),
+    city: z.string().nullish(),
+    region: z.string().nullish(),
+    postalCode: z.string().nullish(),
+    country: z.string().nullish(),
+    version: z.coerce.bigint().gte(BigInt(1)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime()
+});
+
+export const zSiteList = z.object({
+    items: z.array(zSite),
+    nextCursor: z.string().nullish()
+});
+
+export const zCreateSite = z.object({
+    customerId: z.uuid(),
+    name: z.string().min(1).max(200),
+    timezone: z.string().min(1).max(64),
+    addressLine1: z.string().optional(),
+    addressLine2: z.string().optional(),
+    city: z.string().optional(),
+    region: z.string().optional(),
+    postalCode: z.string().optional(),
+    country: z.string().optional()
+});
+
+export const zUpdateSite = z.object({
+    name: z.string().min(1).max(200).optional(),
+    timezone: z.string().min(1).max(64).optional(),
+    addressLine1: z.string().nullish(),
+    addressLine2: z.string().nullish(),
+    city: z.string().nullish(),
+    region: z.string().nullish(),
+    postalCode: z.string().nullish(),
+    country: z.string().nullish(),
+    version: z.coerce.bigint().gte(BigInt(1)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
+});
+
+export const zAssetStatus = z.enum([
+    'active',
+    'inactive',
+    'retired'
+]);
+
+export const zAsset = z.object({
+    id: z.uuid(),
+    organizationId: z.uuid(),
+    siteId: z.uuid(),
+    name: z.string().min(1).max(200),
+    status: zAssetStatus,
+    version: z.coerce.bigint().gte(BigInt(1)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime()
+});
+
+export const zAssetList = z.object({
+    items: z.array(zAsset),
+    nextCursor: z.string().nullish()
+});
+
+export const zCreateAsset = z.object({
+    siteId: z.uuid(),
+    name: z.string().min(1).max(200),
+    status: zAssetStatus.optional()
+});
+
+export const zUpdateAsset = z.object({
+    name: z.string().min(1).max(200).optional(),
+    status: zAssetStatus.optional(),
+    version: z.coerce.bigint().gte(BigInt(1)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' })
+});
+
+export const zWorkOrderStatus = z.enum([
+    'draft',
+    'scheduled',
+    'dispatched',
+    'in_progress',
+    'blocked',
+    'completed',
+    'cancelled'
+]);
+
+export const zWorkOrderPriority = z.enum([
+    'low',
+    'normal',
+    'high',
+    'urgent'
+]);
+
+export const zWorkOrderCommand = z.enum([
+    'schedule',
+    'unschedule',
+    'dispatch',
+    'start',
+    'block',
+    'resume',
+    'complete',
+    'cancel'
+]);
+
+export const zWorkOrder = z.object({
+    id: z.uuid(),
+    organizationId: z.uuid(),
+    number: z.coerce.bigint().gte(BigInt(1)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    title: z.string().min(1).max(300),
+    description: z.string().nullish(),
+    status: zWorkOrderStatus,
+    priority: zWorkOrderPriority,
+    customerId: z.uuid(),
+    siteId: z.uuid(),
+    assetId: z.uuid().nullish(),
+    locationId: z.uuid().nullish(),
+    version: z.coerce.bigint().gte(BigInt(1)).max(BigInt('9223372036854775807'), { error: 'Invalid value: Expected int64 to be <= 9223372036854775807' }),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime(),
+    allowedCommands: z.array(zWorkOrderCommand)
+});
+
+export const zWorkOrderList = z.object({
+    items: z.array(zWorkOrder),
+    nextCursor: z.string().nullish()
+});
+
+export const zCreateWorkOrder = z.object({
+    title: z.string().min(1).max(300),
+    description: z.string().optional(),
+    priority: zWorkOrderPriority.optional(),
+    customerId: z.uuid(),
+    siteId: z.uuid(),
+    assetId: z.uuid().optional(),
+    locationId: z.uuid().optional()
+});
+
+export const zWorkOrderNote = z.object({
+    id: z.uuid(),
+    organizationId: z.uuid(),
+    workOrderId: z.uuid(),
+    authorUserId: z.uuid(),
+    body: z.string().min(1).max(8000),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime()
+});
+
+export const zWorkOrderNoteList = z.object({
+    items: z.array(zWorkOrderNote)
+});
+
+export const zCreateWorkOrderNote = z.object({
+    body: z.string().min(1).max(8000)
+});
+
+export const zAuditEvent = z.object({
+    id: z.uuid(),
+    organizationId: z.uuid(),
+    actorUserId: z.uuid().nullish(),
+    entityType: z.string(),
+    entityId: z.uuid(),
+    action: z.string(),
+    requestId: z.string().nullish(),
+    before: z.record(z.string(), z.unknown()).nullish(),
+    after: z.record(z.string(), z.unknown()).nullish(),
+    createdAt: z.iso.datetime()
+});
+
+export const zAuditEventList = z.object({
+    items: z.array(zAuditEvent),
+    nextCursor: z.string().nullish()
+});
+
 export const zMembershipRole = z.enum([
     'owner',
     'admin',
@@ -99,6 +337,37 @@ export const zOrgId = z.uuid().register(z.globalRegistry, {
     description: 'Organization UUID (not the URL slug used by the SPA).'
 });
 
+export const zCustomerId = z.uuid();
+
+export const zContactId = z.uuid();
+
+export const zSiteId = z.uuid();
+
+export const zAssetId = z.uuid();
+
+export const zWorkOrderId = z.uuid();
+
+/**
+ * Page size (default 50, max 100).
+ */
+export const zLimit = z.int().gte(1).lte(100).register(z.globalRegistry, {
+    description: 'Page size (default 50, max 100).'
+}).default(50);
+
+/**
+ * Opaque HMAC-signed keyset cursor from a prior page.
+ */
+export const zCursor = z.string().min(1).register(z.globalRegistry, {
+    description: 'Opaque HMAC-signed keyset cursor from a prior page.'
+});
+
+/**
+ * Client-generated key for safe POST retries (ADR concurrency).
+ */
+export const zIdempotencyKey = z.string().min(1).max(128).register(z.globalRegistry, {
+    description: 'Client-generated key for safe POST retries (ADR concurrency).'
+});
+
 /**
  * Build information.
  */
@@ -119,3 +388,553 @@ export const zGetOrganizationPath = z.object({
  * Organization the caller may access.
  */
 export const zGetOrganizationResponse = zOrganization;
+
+export const zListCustomersPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    })
+});
+
+export const zListCustomersQuery = z.object({
+    limit: z.int().gte(1).lte(100).register(z.globalRegistry, {
+        description: 'Page size (default 50, max 100).'
+    }).optional().default(50),
+    cursor: z.string().min(1).register(z.globalRegistry, {
+        description: 'Opaque HMAC-signed keyset cursor from a prior page.'
+    }).optional()
+});
+
+/**
+ * Customer page.
+ */
+export const zListCustomersResponse = zCustomerList;
+
+export const zCreateCustomerBody = zCreateCustomer;
+
+export const zCreateCustomerHeaders = z.object({
+    'Idempotency-Key': z.string().min(1).max(128).register(z.globalRegistry, {
+        description: 'Client-generated key for safe POST retries (ADR concurrency).'
+    })
+});
+
+export const zCreateCustomerPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    })
+});
+
+/**
+ * Created customer.
+ */
+export const zCreateCustomerResponse = zCustomer;
+
+export const zDeleteCustomerPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    }),
+    customerId: z.uuid()
+});
+
+/**
+ * Soft-deleted.
+ */
+export const zDeleteCustomerResponse = z.void().register(z.globalRegistry, {
+    description: 'Soft-deleted.'
+});
+
+export const zGetCustomerPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    }),
+    customerId: z.uuid()
+});
+
+/**
+ * Customer.
+ */
+export const zGetCustomerResponse = zCustomer;
+
+export const zUpdateCustomerBody = zUpdateCustomer;
+
+export const zUpdateCustomerPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    }),
+    customerId: z.uuid()
+});
+
+/**
+ * Updated customer.
+ */
+export const zUpdateCustomerResponse = zCustomer;
+
+export const zListCustomerContactsPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    }),
+    customerId: z.uuid()
+});
+
+/**
+ * Contacts.
+ */
+export const zListCustomerContactsResponse = zCustomerContactList;
+
+export const zCreateCustomerContactBody = zCreateCustomerContact;
+
+export const zCreateCustomerContactHeaders = z.object({
+    'Idempotency-Key': z.string().min(1).max(128).register(z.globalRegistry, {
+        description: 'Client-generated key for safe POST retries (ADR concurrency).'
+    })
+});
+
+export const zCreateCustomerContactPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    }),
+    customerId: z.uuid()
+});
+
+/**
+ * Created contact.
+ */
+export const zCreateCustomerContactResponse = zCustomerContact;
+
+export const zDeleteCustomerContactPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    }),
+    customerId: z.uuid(),
+    contactId: z.uuid()
+});
+
+/**
+ * Deleted.
+ */
+export const zDeleteCustomerContactResponse = z.void().register(z.globalRegistry, {
+    description: 'Deleted.'
+});
+
+export const zUpdateCustomerContactBody = zUpdateCustomerContact;
+
+export const zUpdateCustomerContactPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    }),
+    customerId: z.uuid(),
+    contactId: z.uuid()
+});
+
+/**
+ * Updated contact.
+ */
+export const zUpdateCustomerContactResponse = zCustomerContact;
+
+export const zListSitesPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    })
+});
+
+export const zListSitesQuery = z.object({
+    limit: z.int().gte(1).lte(100).register(z.globalRegistry, {
+        description: 'Page size (default 50, max 100).'
+    }).optional().default(50),
+    cursor: z.string().min(1).register(z.globalRegistry, {
+        description: 'Opaque HMAC-signed keyset cursor from a prior page.'
+    }).optional()
+});
+
+/**
+ * Site page.
+ */
+export const zListSitesResponse = zSiteList;
+
+export const zCreateSiteBody = zCreateSite;
+
+export const zCreateSiteHeaders = z.object({
+    'Idempotency-Key': z.string().min(1).max(128).register(z.globalRegistry, {
+        description: 'Client-generated key for safe POST retries (ADR concurrency).'
+    })
+});
+
+export const zCreateSitePath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    })
+});
+
+/**
+ * Created site.
+ */
+export const zCreateSiteResponse = zSite;
+
+export const zDeleteSitePath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    }),
+    siteId: z.uuid()
+});
+
+/**
+ * Deleted.
+ */
+export const zDeleteSiteResponse = z.void().register(z.globalRegistry, {
+    description: 'Deleted.'
+});
+
+export const zGetSitePath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    }),
+    siteId: z.uuid()
+});
+
+/**
+ * Site.
+ */
+export const zGetSiteResponse = zSite;
+
+export const zUpdateSiteBody = zUpdateSite;
+
+export const zUpdateSitePath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    }),
+    siteId: z.uuid()
+});
+
+/**
+ * Updated site.
+ */
+export const zUpdateSiteResponse = zSite;
+
+export const zListAssetsPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    })
+});
+
+export const zListAssetsQuery = z.object({
+    limit: z.int().gte(1).lte(100).register(z.globalRegistry, {
+        description: 'Page size (default 50, max 100).'
+    }).optional().default(50),
+    cursor: z.string().min(1).register(z.globalRegistry, {
+        description: 'Opaque HMAC-signed keyset cursor from a prior page.'
+    }).optional()
+});
+
+/**
+ * Asset page.
+ */
+export const zListAssetsResponse = zAssetList;
+
+export const zCreateAssetBody = zCreateAsset;
+
+export const zCreateAssetHeaders = z.object({
+    'Idempotency-Key': z.string().min(1).max(128).register(z.globalRegistry, {
+        description: 'Client-generated key for safe POST retries (ADR concurrency).'
+    })
+});
+
+export const zCreateAssetPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    })
+});
+
+/**
+ * Created asset.
+ */
+export const zCreateAssetResponse = zAsset;
+
+export const zDeleteAssetPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    }),
+    assetId: z.uuid()
+});
+
+/**
+ * Deleted.
+ */
+export const zDeleteAssetResponse = z.void().register(z.globalRegistry, {
+    description: 'Deleted.'
+});
+
+export const zGetAssetPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    }),
+    assetId: z.uuid()
+});
+
+/**
+ * Asset.
+ */
+export const zGetAssetResponse = zAsset;
+
+export const zUpdateAssetBody = zUpdateAsset;
+
+export const zUpdateAssetPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    }),
+    assetId: z.uuid()
+});
+
+/**
+ * Updated asset.
+ */
+export const zUpdateAssetResponse = zAsset;
+
+export const zListWorkOrdersPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    })
+});
+
+export const zListWorkOrdersQuery = z.object({
+    limit: z.int().gte(1).lte(100).register(z.globalRegistry, {
+        description: 'Page size (default 50, max 100).'
+    }).optional().default(50),
+    cursor: z.string().min(1).register(z.globalRegistry, {
+        description: 'Opaque HMAC-signed keyset cursor from a prior page.'
+    }).optional(),
+    status: zWorkOrderStatus.optional(),
+    q: z.string().max(200).register(z.globalRegistry, {
+        description: 'Full-text search over title and description.'
+    }).optional()
+});
+
+/**
+ * Work-order page.
+ */
+export const zListWorkOrdersResponse = zWorkOrderList;
+
+export const zCreateWorkOrderBody = zCreateWorkOrder;
+
+export const zCreateWorkOrderHeaders = z.object({
+    'Idempotency-Key': z.string().min(1).max(128).register(z.globalRegistry, {
+        description: 'Client-generated key for safe POST retries (ADR concurrency).'
+    })
+});
+
+export const zCreateWorkOrderPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    })
+});
+
+/**
+ * Created work order.
+ */
+export const zCreateWorkOrderResponse = zWorkOrder;
+
+export const zGetWorkOrderPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    }),
+    workOrderId: z.uuid()
+});
+
+/**
+ * Work order.
+ */
+export const zGetWorkOrderResponse = zWorkOrder;
+
+export const zScheduleWorkOrderHeaders = z.object({
+    'Idempotency-Key': z.string().min(1).max(128).register(z.globalRegistry, {
+        description: 'Client-generated key for safe POST retries (ADR concurrency).'
+    })
+});
+
+export const zScheduleWorkOrderPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    }),
+    workOrderId: z.uuid()
+});
+
+/**
+ * Updated work order.
+ */
+export const zScheduleWorkOrderResponse = zWorkOrder;
+
+export const zUnscheduleWorkOrderHeaders = z.object({
+    'Idempotency-Key': z.string().min(1).max(128).register(z.globalRegistry, {
+        description: 'Client-generated key for safe POST retries (ADR concurrency).'
+    })
+});
+
+export const zUnscheduleWorkOrderPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    }),
+    workOrderId: z.uuid()
+});
+
+/**
+ * Updated work order.
+ */
+export const zUnscheduleWorkOrderResponse = zWorkOrder;
+
+export const zDispatchWorkOrderHeaders = z.object({
+    'Idempotency-Key': z.string().min(1).max(128).register(z.globalRegistry, {
+        description: 'Client-generated key for safe POST retries (ADR concurrency).'
+    })
+});
+
+export const zDispatchWorkOrderPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    }),
+    workOrderId: z.uuid()
+});
+
+/**
+ * Updated work order.
+ */
+export const zDispatchWorkOrderResponse = zWorkOrder;
+
+export const zStartWorkOrderHeaders = z.object({
+    'Idempotency-Key': z.string().min(1).max(128).register(z.globalRegistry, {
+        description: 'Client-generated key for safe POST retries (ADR concurrency).'
+    })
+});
+
+export const zStartWorkOrderPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    }),
+    workOrderId: z.uuid()
+});
+
+/**
+ * Updated work order.
+ */
+export const zStartWorkOrderResponse = zWorkOrder;
+
+export const zBlockWorkOrderHeaders = z.object({
+    'Idempotency-Key': z.string().min(1).max(128).register(z.globalRegistry, {
+        description: 'Client-generated key for safe POST retries (ADR concurrency).'
+    })
+});
+
+export const zBlockWorkOrderPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    }),
+    workOrderId: z.uuid()
+});
+
+/**
+ * Updated work order.
+ */
+export const zBlockWorkOrderResponse = zWorkOrder;
+
+export const zResumeWorkOrderHeaders = z.object({
+    'Idempotency-Key': z.string().min(1).max(128).register(z.globalRegistry, {
+        description: 'Client-generated key for safe POST retries (ADR concurrency).'
+    })
+});
+
+export const zResumeWorkOrderPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    }),
+    workOrderId: z.uuid()
+});
+
+/**
+ * Updated work order.
+ */
+export const zResumeWorkOrderResponse = zWorkOrder;
+
+export const zCompleteWorkOrderHeaders = z.object({
+    'Idempotency-Key': z.string().min(1).max(128).register(z.globalRegistry, {
+        description: 'Client-generated key for safe POST retries (ADR concurrency).'
+    })
+});
+
+export const zCompleteWorkOrderPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    }),
+    workOrderId: z.uuid()
+});
+
+/**
+ * Updated work order.
+ */
+export const zCompleteWorkOrderResponse = zWorkOrder;
+
+export const zCancelWorkOrderHeaders = z.object({
+    'Idempotency-Key': z.string().min(1).max(128).register(z.globalRegistry, {
+        description: 'Client-generated key for safe POST retries (ADR concurrency).'
+    })
+});
+
+export const zCancelWorkOrderPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    }),
+    workOrderId: z.uuid()
+});
+
+/**
+ * Updated work order.
+ */
+export const zCancelWorkOrderResponse = zWorkOrder;
+
+export const zListWorkOrderNotesPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    }),
+    workOrderId: z.uuid()
+});
+
+/**
+ * Notes.
+ */
+export const zListWorkOrderNotesResponse = zWorkOrderNoteList;
+
+export const zCreateWorkOrderNoteBody = zCreateWorkOrderNote;
+
+export const zCreateWorkOrderNoteHeaders = z.object({
+    'Idempotency-Key': z.string().min(1).max(128).register(z.globalRegistry, {
+        description: 'Client-generated key for safe POST retries (ADR concurrency).'
+    })
+});
+
+export const zCreateWorkOrderNotePath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    }),
+    workOrderId: z.uuid()
+});
+
+/**
+ * Created note.
+ */
+export const zCreateWorkOrderNoteResponse = zWorkOrderNote;
+
+export const zListAuditEventsPath = z.object({
+    orgId: z.uuid().register(z.globalRegistry, {
+        description: 'Organization UUID (not the URL slug used by the SPA).'
+    })
+});
+
+export const zListAuditEventsQuery = z.object({
+    limit: z.int().gte(1).lte(100).register(z.globalRegistry, {
+        description: 'Page size (default 50, max 100).'
+    }).optional().default(50),
+    cursor: z.string().min(1).register(z.globalRegistry, {
+        description: 'Opaque HMAC-signed keyset cursor from a prior page.'
+    }).optional()
+});
+
+/**
+ * Audit event page.
+ */
+export const zListAuditEventsResponse = zAuditEventList;

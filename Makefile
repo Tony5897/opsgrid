@@ -189,7 +189,7 @@ generate: ## Regenerate code from the OpenAPI contract, authz matrix, and SQL
 
 .PHONY: check-generated
 check-generated: generate ## Fail if generated code differs from the contract
-	@git diff --exit-code -- internal/api/gen packages/api-client/src/gen || \
+	@git diff --exit-code -- internal/api/gen packages/api-client/src/gen internal/platform/database/sqlcgen || \
 	  (echo "Generated code is stale: run 'make generate' and commit the result." >&2; exit 1)
 
 .PHONY: build

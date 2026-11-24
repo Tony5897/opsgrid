@@ -15,7 +15,7 @@ Run `make help` to list all targets.
 ## Architecture rules (enforced in CI)
 
 1. **Layering.** `internal/<domain>/domain.go` is pure (stdlib + `platform/clock` only). `service.go` holds commands and queries. `repo_pg.go` holds SQL. `http.go` is the transport adapter. Domains never import `net/http` outside `http.go`, and never import another domain's repository.
-2. **The command spine.** Every mutation runs inside `database.InTenantTx` and follows: idempotency claim → load (locked or version-predicated) → authorize against the loaded object → pure domain transition → versioned write → audit record → outbox append → idempotency completion. Handlers contain no business logic.
+2. **The command spine.** Every mutation runs inside `database.InTenantTx` and follows: idempotency claim → load (locked or version-predicated) → authorize against the loaded object → pure domain transition → versioned write → audit record → outbox append → idempotency completion. Handlers contain no business logic. **G2 exception:** audit is required on every API mutation; the transactional outbox is deferred to Gate 6 (migration `00012` is a placeholder). Do not skip audit to “match” the missing outbox step.
 3. **Tenant context.** Only `platform/database` may begin a transaction. Never call `pool.Begin` or `pool.Query` on tenant tables directly.
 4. **Authorization.** Call `authz.Can(ctx, principal, permission, resource)`. Never compare role names in business code. Cross-tenant access returns 404, not 403.
 5. **Errors.** Return typed domain errors. `httpx.WriteError` maps them to RFC 9457 problem details. Database error text never reaches clients.

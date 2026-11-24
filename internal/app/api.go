@@ -10,14 +10,20 @@ import (
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 
 	"github.com/Tony5897/opsgrid/internal/api"
+	"github.com/Tony5897/opsgrid/internal/assets"
+	"github.com/Tony5897/opsgrid/internal/audit"
+	"github.com/Tony5897/opsgrid/internal/customers"
 	"github.com/Tony5897/opsgrid/internal/identity"
 	"github.com/Tony5897/opsgrid/internal/platform/apperr"
 	"github.com/Tony5897/opsgrid/internal/platform/authn"
+	"github.com/Tony5897/opsgrid/internal/platform/clock"
 	"github.com/Tony5897/opsgrid/internal/platform/config"
 	"github.com/Tony5897/opsgrid/internal/platform/health"
 	"github.com/Tony5897/opsgrid/internal/platform/httpx"
 	"github.com/Tony5897/opsgrid/internal/platform/webui"
+	"github.com/Tony5897/opsgrid/internal/sites"
 	"github.com/Tony5897/opsgrid/internal/tenancy"
+	"github.com/Tony5897/opsgrid/internal/workorders"
 )
 
 // RunAPI runs the HTTP API (which also serves the SPA) until ctx is
@@ -132,9 +138,16 @@ func (rt *runtime) publicHandler() (http.Handler, error) {
 		httpx.WriteError(w, r, rt.log, apperr.New(apperr.CodeResourceNotFound, "No such API route."))
 	})
 	tenancySvc := tenancy.New(rt.db)
+	cursorSecret := rt.cfg.Session.EncryptionKey
+	clk := clock.Real{}
 	routes := api.Handler(&api.Server{
-		Identity: identity.New(rt.db),
-		Tenancy:  tenancySvc,
+		Identity:   identity.New(rt.db),
+		Tenancy:    tenancySvc,
+		Customers:  customers.NewHandler(customers.New(rt.db, clk, cursorSecret)),
+		Sites:      sites.NewHandler(sites.New(rt.db, clk, cursorSecret)),
+		Assets:     assets.NewHandler(assets.New(rt.db, clk, cursorSecret)),
+		WorkOrders: workorders.NewHandler(workorders.New(rt.db, clk, cursorSecret)),
+		Audit:      audit.NewHandler(audit.NewService(rt.db, cursorSecret)),
 	}, apiMux, rt.log)
 
 	apiChain := httpx.Chain(routes,
