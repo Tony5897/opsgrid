@@ -105,27 +105,35 @@ func (s *Server) GetOrganization(ctx context.Context, req gen.GetOrganizationReq
 func (s *Server) ListCustomers(ctx context.Context, req gen.ListCustomersRequestObject) (gen.ListCustomersResponseObject, error) {
 	return s.Customers.ListCustomers(ctx, req)
 }
+
 func (s *Server) CreateCustomer(ctx context.Context, req gen.CreateCustomerRequestObject) (gen.CreateCustomerResponseObject, error) {
 	return s.Customers.CreateCustomer(ctx, req)
 }
+
 func (s *Server) GetCustomer(ctx context.Context, req gen.GetCustomerRequestObject) (gen.GetCustomerResponseObject, error) {
 	return s.Customers.GetCustomer(ctx, req)
 }
+
 func (s *Server) UpdateCustomer(ctx context.Context, req gen.UpdateCustomerRequestObject) (gen.UpdateCustomerResponseObject, error) {
 	return s.Customers.UpdateCustomer(ctx, req)
 }
+
 func (s *Server) DeleteCustomer(ctx context.Context, req gen.DeleteCustomerRequestObject) (gen.DeleteCustomerResponseObject, error) {
 	return s.Customers.DeleteCustomer(ctx, req)
 }
+
 func (s *Server) ListCustomerContacts(ctx context.Context, req gen.ListCustomerContactsRequestObject) (gen.ListCustomerContactsResponseObject, error) {
 	return s.Customers.ListCustomerContacts(ctx, req)
 }
+
 func (s *Server) CreateCustomerContact(ctx context.Context, req gen.CreateCustomerContactRequestObject) (gen.CreateCustomerContactResponseObject, error) {
 	return s.Customers.CreateCustomerContact(ctx, req)
 }
+
 func (s *Server) UpdateCustomerContact(ctx context.Context, req gen.UpdateCustomerContactRequestObject) (gen.UpdateCustomerContactResponseObject, error) {
 	return s.Customers.UpdateCustomerContact(ctx, req)
 }
+
 func (s *Server) DeleteCustomerContact(ctx context.Context, req gen.DeleteCustomerContactRequestObject) (gen.DeleteCustomerContactResponseObject, error) {
 	return s.Customers.DeleteCustomerContact(ctx, req)
 }
@@ -133,15 +141,19 @@ func (s *Server) DeleteCustomerContact(ctx context.Context, req gen.DeleteCustom
 func (s *Server) ListSites(ctx context.Context, req gen.ListSitesRequestObject) (gen.ListSitesResponseObject, error) {
 	return s.Sites.ListSites(ctx, req)
 }
+
 func (s *Server) CreateSite(ctx context.Context, req gen.CreateSiteRequestObject) (gen.CreateSiteResponseObject, error) {
 	return s.Sites.CreateSite(ctx, req)
 }
+
 func (s *Server) GetSite(ctx context.Context, req gen.GetSiteRequestObject) (gen.GetSiteResponseObject, error) {
 	return s.Sites.GetSite(ctx, req)
 }
+
 func (s *Server) UpdateSite(ctx context.Context, req gen.UpdateSiteRequestObject) (gen.UpdateSiteResponseObject, error) {
 	return s.Sites.UpdateSite(ctx, req)
 }
+
 func (s *Server) DeleteSite(ctx context.Context, req gen.DeleteSiteRequestObject) (gen.DeleteSiteResponseObject, error) {
 	return s.Sites.DeleteSite(ctx, req)
 }
@@ -149,15 +161,19 @@ func (s *Server) DeleteSite(ctx context.Context, req gen.DeleteSiteRequestObject
 func (s *Server) ListAssets(ctx context.Context, req gen.ListAssetsRequestObject) (gen.ListAssetsResponseObject, error) {
 	return s.Assets.ListAssets(ctx, req)
 }
+
 func (s *Server) CreateAsset(ctx context.Context, req gen.CreateAssetRequestObject) (gen.CreateAssetResponseObject, error) {
 	return s.Assets.CreateAsset(ctx, req)
 }
+
 func (s *Server) GetAsset(ctx context.Context, req gen.GetAssetRequestObject) (gen.GetAssetResponseObject, error) {
 	return s.Assets.GetAsset(ctx, req)
 }
+
 func (s *Server) UpdateAsset(ctx context.Context, req gen.UpdateAssetRequestObject) (gen.UpdateAssetResponseObject, error) {
 	return s.Assets.UpdateAsset(ctx, req)
 }
+
 func (s *Server) DeleteAsset(ctx context.Context, req gen.DeleteAssetRequestObject) (gen.DeleteAssetResponseObject, error) {
 	return s.Assets.DeleteAsset(ctx, req)
 }
@@ -165,39 +181,51 @@ func (s *Server) DeleteAsset(ctx context.Context, req gen.DeleteAssetRequestObje
 func (s *Server) ListWorkOrders(ctx context.Context, req gen.ListWorkOrdersRequestObject) (gen.ListWorkOrdersResponseObject, error) {
 	return s.WorkOrders.ListWorkOrders(ctx, req)
 }
+
 func (s *Server) CreateWorkOrder(ctx context.Context, req gen.CreateWorkOrderRequestObject) (gen.CreateWorkOrderResponseObject, error) {
 	return s.WorkOrders.CreateWorkOrder(ctx, req)
 }
+
 func (s *Server) GetWorkOrder(ctx context.Context, req gen.GetWorkOrderRequestObject) (gen.GetWorkOrderResponseObject, error) {
 	return s.WorkOrders.GetWorkOrder(ctx, req)
 }
+
 func (s *Server) ScheduleWorkOrder(ctx context.Context, req gen.ScheduleWorkOrderRequestObject) (gen.ScheduleWorkOrderResponseObject, error) {
 	return s.WorkOrders.ScheduleWorkOrder(ctx, req)
 }
+
 func (s *Server) UnscheduleWorkOrder(ctx context.Context, req gen.UnscheduleWorkOrderRequestObject) (gen.UnscheduleWorkOrderResponseObject, error) {
 	return s.WorkOrders.UnscheduleWorkOrder(ctx, req)
 }
+
 func (s *Server) DispatchWorkOrder(ctx context.Context, req gen.DispatchWorkOrderRequestObject) (gen.DispatchWorkOrderResponseObject, error) {
 	return s.WorkOrders.DispatchWorkOrder(ctx, req)
 }
+
 func (s *Server) StartWorkOrder(ctx context.Context, req gen.StartWorkOrderRequestObject) (gen.StartWorkOrderResponseObject, error) {
 	return s.WorkOrders.StartWorkOrder(ctx, req)
 }
+
 func (s *Server) BlockWorkOrder(ctx context.Context, req gen.BlockWorkOrderRequestObject) (gen.BlockWorkOrderResponseObject, error) {
 	return s.WorkOrders.BlockWorkOrder(ctx, req)
 }
+
 func (s *Server) ResumeWorkOrder(ctx context.Context, req gen.ResumeWorkOrderRequestObject) (gen.ResumeWorkOrderResponseObject, error) {
 	return s.WorkOrders.ResumeWorkOrder(ctx, req)
 }
+
 func (s *Server) CompleteWorkOrder(ctx context.Context, req gen.CompleteWorkOrderRequestObject) (gen.CompleteWorkOrderResponseObject, error) {
 	return s.WorkOrders.CompleteWorkOrder(ctx, req)
 }
+
 func (s *Server) CancelWorkOrder(ctx context.Context, req gen.CancelWorkOrderRequestObject) (gen.CancelWorkOrderResponseObject, error) {
 	return s.WorkOrders.CancelWorkOrder(ctx, req)
 }
+
 func (s *Server) ListWorkOrderNotes(ctx context.Context, req gen.ListWorkOrderNotesRequestObject) (gen.ListWorkOrderNotesResponseObject, error) {
 	return s.WorkOrders.ListWorkOrderNotes(ctx, req)
 }
+
 func (s *Server) CreateWorkOrderNote(ctx context.Context, req gen.CreateWorkOrderNoteRequestObject) (gen.CreateWorkOrderNoteResponseObject, error) {
 	return s.WorkOrders.CreateWorkOrderNote(ctx, req)
 }

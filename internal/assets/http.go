@@ -20,7 +20,7 @@ func NewHandler(svc *Service) *Handler { return &Handler{Svc: svc} }
 
 // ListAssets implements gen.StrictServerInterface.
 func (h *Handler) ListAssets(ctx context.Context, req gen.ListAssetsRequestObject) (gen.ListAssetsResponseObject, error) {
-	limit := pagination.ClampLimit((*int)(req.Params.Limit))
+	limit := pagination.ClampLimit(req.Params.Limit)
 	page, err := h.Svc.List(ctx, req.OrgId, limit, req.Params.Cursor)
 	if err != nil {
 		return nil, err

@@ -22,7 +22,7 @@ func NewHandler(svc *Service) *Handler { return &Handler{Svc: svc} }
 
 // ListCustomers implements gen.StrictServerInterface.
 func (h *Handler) ListCustomers(ctx context.Context, req gen.ListCustomersRequestObject) (gen.ListCustomersResponseObject, error) {
-	limit := pagination.ClampLimit((*int)(req.Params.Limit))
+	limit := pagination.ClampLimit(req.Params.Limit)
 	page, err := h.Svc.List(ctx, req.OrgId, limit, req.Params.Cursor)
 	if err != nil {
 		return nil, err

@@ -75,10 +75,10 @@ func Claim(
 	}
 
 	var (
-		fp    []byte
-		state string
+		fp     []byte
+		state  string
 		status *int
-		body  []byte
+		body   []byte
 	)
 	err = tx.QueryRow(ctx, `
 		SELECT request_fingerprint, state, response_status, response_body

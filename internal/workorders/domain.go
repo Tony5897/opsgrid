@@ -11,13 +11,13 @@ import (
 type Status string
 
 const (
-	StatusDraft       Status = "draft"
-	StatusScheduled   Status = "scheduled"
-	StatusDispatched  Status = "dispatched"
-	StatusInProgress  Status = "in_progress"
-	StatusBlocked     Status = "blocked"
-	StatusCompleted   Status = "completed"
-	StatusCancelled   Status = "cancelled"
+	StatusDraft      Status = "draft"
+	StatusScheduled  Status = "scheduled"
+	StatusDispatched Status = "dispatched"
+	StatusInProgress Status = "in_progress"
+	StatusBlocked    Status = "blocked"
+	StatusCompleted  Status = "completed"
+	StatusCancelled  Status = "cancelled"
 )
 
 // Command is a domain transition intent.

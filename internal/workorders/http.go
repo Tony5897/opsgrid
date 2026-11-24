@@ -20,7 +20,7 @@ func NewHandler(svc *Service) *Handler { return &Handler{Svc: svc} }
 
 // ListWorkOrders implements gen.StrictServerInterface.
 func (h *Handler) ListWorkOrders(ctx context.Context, req gen.ListWorkOrdersRequestObject) (gen.ListWorkOrdersResponseObject, error) {
-	limit := pagination.ClampLimit((*int)(req.Params.Limit))
+	limit := pagination.ClampLimit(req.Params.Limit)
 	var status *Status
 	if req.Params.Status != nil {
 		s := Status(*req.Params.Status)

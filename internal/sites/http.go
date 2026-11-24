@@ -20,7 +20,7 @@ func NewHandler(svc *Service) *Handler { return &Handler{Svc: svc} }
 
 // ListSites implements gen.StrictServerInterface.
 func (h *Handler) ListSites(ctx context.Context, req gen.ListSitesRequestObject) (gen.ListSitesResponseObject, error) {
-	limit := pagination.ClampLimit((*int)(req.Params.Limit))
+	limit := pagination.ClampLimit(req.Params.Limit)
 	page, err := h.Svc.List(ctx, req.OrgId, limit, req.Params.Cursor)
 	if err != nil {
 		return nil, err

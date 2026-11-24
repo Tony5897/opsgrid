@@ -118,8 +118,7 @@ func (s *Service) List(ctx context.Context, orgID uuid.UUID, limit int, cursor *
 			return Page{}, apperr.New(apperr.CodeValidationFailed, "Invalid cursor.")
 		}
 		if len(cur.SortKeyValues) > 0 {
-			switch v := cur.SortKeyValues[0].(type) {
-			case string:
+			if v, ok := cur.SortKeyValues[0].(string); ok {
 				afterCreated, _ = time.Parse(time.RFC3339Nano, v)
 			}
 		}

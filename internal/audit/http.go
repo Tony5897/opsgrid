@@ -17,7 +17,7 @@ func NewHandler(svc *Service) *Handler { return &Handler{Svc: svc} }
 
 // ListAuditEvents implements gen.StrictServerInterface.
 func (h *Handler) ListAuditEvents(ctx context.Context, req gen.ListAuditEventsRequestObject) (gen.ListAuditEventsResponseObject, error) {
-	limit := pagination.ClampLimit((*int)(req.Params.Limit))
+	limit := pagination.ClampLimit(req.Params.Limit)
 	page, err := h.Svc.List(ctx, req.OrgId, limit, req.Params.Cursor)
 	if err != nil {
 		return nil, err
