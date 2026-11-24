@@ -91,7 +91,7 @@ Every UI component in every state, with toolbar switches for **Theme** (light/da
 
 ## 4. What you can see today (G1 closed; G2 on main)
 
-Gate 0 foundation and Gate 1 identity/tenancy are tagged and closed. Gate 2 core domain (customers, sites, assets, work orders, audit) ships on `main` when CI is green; until then treat G2 surfaces as in progress.
+Gate 0 foundation, Gate 1 identity/tenancy, and Gate 2 core domain (customers, sites, assets, work orders, audit) are tagged and closed (`gate-2-core-domain`).
 
 - **http://localhost:8080:** sign in with a demo user (`dana` / `opsgrid-dev-password`), pick an organization, and you are in the operations console. Try:
   - customer / site / asset / work-order list pages and work-order create + detail transitions

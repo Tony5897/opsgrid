@@ -2,7 +2,7 @@
 
 A multi-tenant, real-time field-service platform built to explore relational isolation, transactional correctness, asynchronous delivery, realtime synchronization, observability, and production failure handling.
 
-> **Status:** Gate 0 (Foundation) is complete (`gate-0-foundation`). Gate 1 (identity and tenancy) is complete (`gate-1-identity-tenancy`). Gate 2 (core domain) is in progress — customers/sites/assets/work-order APIs, audit listing, seed data, and SPA list pages. The [evidence ledger](docs/evidence/ledger.md) is the authority for what is proven versus still planned.
+> **Status:** Gate 0 (Foundation) is complete (`gate-0-foundation`). Gate 1 (identity and tenancy) is complete (`gate-1-identity-tenancy`). Gate 2 (core domain) is complete (`gate-2-core-domain`) — customers/sites/assets/work-order APIs, audit listing, seed data, and SPA lists/detail/⌘K. The [evidence ledger](docs/evidence/ledger.md) is the authority for what is proven versus still planned.
 >
 > Hosted GitHub Actions are on; `main` requires the **CI passed** check. Local verify: `make check` / `make test-e2e` — see [Continuous integration](docs/development.md#9-continuous-integration).
 
