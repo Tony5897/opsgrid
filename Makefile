@@ -188,12 +188,14 @@ check: lint test-race test-integration test-stories ## Everything CI runs before
 generate: ## Regenerate code from the OpenAPI contract, authz matrix, and SQL
 	$(GO) generate ./internal/api/...
 	$(GO) generate ./internal/platform/authz/...
+	$(PNPM) exec biome format --write packages/api-client/permissions.json >/dev/null
 	$(PNPM) --filter @opsgrid/openapi-gen generate
 	@if [ -f sqlc.yaml ]; then $(GOTOOL) sqlc generate; fi
 
 .PHONY: check-generated
 check-generated: generate ## Fail if generated code differs from the contract
-	@git diff --exit-code -- internal/api/gen packages/api-client/src/gen internal/platform/database/sqlcgen || \
+	@git diff --exit-code -- internal/api/gen packages/api-client/src/gen internal/platform/database/sqlcgen \
+	  packages/api-client/permissions.json docs/security/permission-matrix.md || \
 	  (echo "Generated code is stale: run 'make generate' and commit the result." >&2; exit 1)
 
 .PHONY: build
