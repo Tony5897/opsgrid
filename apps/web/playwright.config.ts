@@ -17,7 +17,9 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "desktop-chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile-chromium", use: { ...devices["Pixel 7"] } },
+    // Signs the seeded dispatcher in once; authenticated specs reuse the session.
+    { name: "setup", testMatch: /.*\.setup\.ts/ },
+    { name: "desktop-chromium", use: { ...devices["Desktop Chrome"] }, dependencies: ["setup"] },
+    { name: "mobile-chromium", use: { ...devices["Pixel 7"] }, dependencies: ["setup"] },
   ],
 });
