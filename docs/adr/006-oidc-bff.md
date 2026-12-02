@@ -10,7 +10,7 @@ Authentication must use a real identity protocol. Storing access or refresh toke
 
 ## Decision
 
-Keycloak is the development IdP. The Go API acts as a **confidential OIDC client** using the Authorization Code flow **with PKCE (S256)**, `state` and `nonce`. After the callback it creates a server-side session (ADR-013) and sets a `__Host-opsgrid_session` cookie (Secure, HttpOnly, SameSite=Lax, Path=/). The SPA never sees IdP tokens. Keycloak answers *who authenticated*; PostgreSQL memberships answer *what they may do in which organization*. Logout is RP-initiated, plus back-channel logout.
+Keycloak is the development IdP. The Go API acts as a **confidential OIDC client** using the Authorization Code flow **with PKCE (S256)**, `state` and `nonce`. After the callback it creates a server-side session (ADR-013) and sets a `__Host-opsgrid_session` cookie (Secure, HttpOnly, SameSite=Lax, Path=/). On a loopback `http` origin (local Compose) the cookies drop the `__Host-` prefix and `Secure`, because browsers refuse `Secure` cookies on plain `http://localhost`; any other `http` origin is rejected at startup. A failed callback returns browser navigations to `/?authError=1` rather than a raw error document. The SPA never sees IdP tokens. Keycloak answers *who authenticated*; PostgreSQL memberships answer *what they may do in which organization*. Logout is RP-initiated, plus back-channel logout.
 
 ## Alternatives considered
 

@@ -10,7 +10,7 @@ A cookie-based session (ADR-006) needs protection against cross-site requests.
 
 ## Decision
 
-Three layers: (1) the `__Host-` session cookie with `SameSite=Lax`; (2) Go's `http.CrossOriginProtection` (Fetch Metadata `Sec-Fetch-Site` / `Origin` checks, Go ≥ 1.25) on all unsafe methods; (3) a required custom header `X-OpsGrid-CSRF: 1` on unsafe methods, which cross-site forms cannot set without a CORS preflight that the API never grants. The WebSocket handshake validates `Origin` against an allowlist.
+Three layers: (1) the `__Host-` session cookie with `SameSite=Lax` (`opsgrid_session`, still `SameSite=Lax`, on a loopback `http` development origin — see ADR-006); (2) Go's `http.CrossOriginProtection` (Fetch Metadata `Sec-Fetch-Site` / `Origin` checks, Go ≥ 1.25) on all unsafe methods; (3) a required custom header `X-OpsGrid-CSRF: 1` on unsafe methods, which cross-site forms cannot set without a CORS preflight that the API never grants. The WebSocket handshake validates `Origin` against an allowlist.
 
 ## Alternatives considered
 

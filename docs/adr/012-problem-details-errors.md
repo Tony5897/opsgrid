@@ -10,7 +10,7 @@ Clients need stable, machine-readable error codes. Database errors must never re
 
 ## Decision
 
-Every non-2xx response is `application/problem+json` (RFC 9457) with `type`, `title`, `status` and `detail`, plus extension members `code` (stable enum: AUTHENTICATION_REQUIRED, FORBIDDEN, TENANT_NOT_FOUND, RESOURCE_NOT_FOUND, VALIDATION_FAILED, PRECONDITION_REQUIRED, VERSION_CONFLICT, SCHEDULE_CONFLICT, IDEMPOTENCY_CONFLICT, IDEMPOTENCY_KEY_REQUIRED, RATE_LIMITED, DEPENDENCY_UNAVAILABLE, INTERNAL_ERROR), `requestId`, `traceId` and optional `details`/`errors[]`. One function (`httpx.WriteError`) maps typed domain errors to problems; unknown errors become INTERNAL_ERROR with no detail.
+Every non-2xx response is `application/problem+json` (RFC 9457) with `type`, `title`, `status` and `detail`, plus extension members `code` (stable enum: AUTHENTICATION_REQUIRED, FORBIDDEN, TENANT_NOT_FOUND, RESOURCE_NOT_FOUND, VALIDATION_FAILED, PRECONDITION_REQUIRED, VERSION_CONFLICT, SCHEDULE_CONFLICT, INVALID_TRANSITION, IDEMPOTENCY_CONFLICT, IDEMPOTENCY_KEY_REQUIRED, REQUEST_TOO_LARGE, UNSUPPORTED_MEDIA_TYPE, RATE_LIMITED, DEPENDENCY_UNAVAILABLE, INTERNAL_ERROR), `requestId`, `traceId` and optional `details`/`errors[]`. One function (`httpx.WriteError`) maps typed domain errors to problems; unknown errors become INTERNAL_ERROR with no detail. The `/auth/*` browser endpoints are outside the `/v1` API: when a top-level navigation to `/auth/callback` fails, it redirects to `/?authError=1` so a person lands on the app, while non-HTML clients still receive problem+json.
 
 ## Alternatives considered
 

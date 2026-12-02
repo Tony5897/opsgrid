@@ -6,20 +6,23 @@ These conventions keep the system's guarantees intact. Read [`IMPLEMENTATION_PLA
 
 ```bash
 make doctor     # verify toolchain, Docker and ports
-make dev        # boot the full stack (Compose) + web dev server
+make dev        # boot the full stack (the API serves the SPA on :8080)
+make health     # prove it works end to end (real OIDC login + tenant read)
 make test       # unit tests (Go + web)
 ```
 
 Run `make help` to list all targets.
 
-## Architecture rules (enforced in CI)
+## Architecture rules
 
-1. **Layering.** `internal/<domain>/domain.go` is pure (stdlib + `platform/clock` only). `service.go` holds commands and queries. `repo_pg.go` holds SQL. `http.go` is the transport adapter. Domains never import `net/http` outside `http.go`, and never import another domain's repository.
+Lint enforces domain purity (rule 1, depguard), tenant transactions (rule 3, forbidigo) and the contract (rule 8, `make check-generated` + oasdiff); review enforces the rest.
+
+1. **Layering.** `internal/<domain>/domain.go` is pure (stdlib + `platform/clock` only). `service.go` holds commands, queries and (for now) their SQL; SQL moves to `repo_pg.go` / sqlc as domains settle (ADR-005). `http.go` is the transport adapter. Domains never import `net/http` outside `http.go`, and never import another domain's repository.
 2. **The command spine.** Every mutation runs inside `database.InTenantTx` and follows: idempotency claim → load (locked or version-predicated) → authorize against the loaded object → pure domain transition → versioned write → audit record → outbox append → idempotency completion. Handlers contain no business logic. **G2 exception:** audit is required on every API mutation; the transactional outbox is deferred to Gate 6 (migration `00012` is a placeholder). Do not skip audit to “match” the missing outbox step.
 3. **Tenant context.** Only `platform/database` may begin a transaction. Never call `pool.Begin` or `pool.Query` on tenant tables directly.
 4. **Authorization.** Call `authz.Can(ctx, principal, permission, resource)`. Never compare role names in business code. Cross-tenant access returns 404, not 403.
 5. **Errors.** Return typed domain errors. `httpx.WriteError` maps them to RFC 9457 problem details. Database error text never reaches clients.
-6. **SQL.** Queries live in `db/queries/*.sql` and are generated with sqlc. User input never becomes an identifier: sorting uses allowlisted enums mapped to prebuilt queries.
+6. **SQL.** Parameterized SQL only, via pgx; new shared queries go in `db/queries/*.sql` and are generated with sqlc. User input never becomes an identifier: sorting uses allowlisted enums mapped to prebuilt queries.
 7. **Migrations.** Forward-only SQL files under `db/migrations/`, linted by squawk. Each `-- +goose Up` section starts with `SET LOCAL lock_timeout` and `SET LOCAL statement_timeout`, so a migration fails fast instead of queueing behind (and blocking) live traffic. Wrap dollar-quoted bodies in `-- +goose StatementBegin/End`. After Gate 4, schema changes follow expand-and-contract.
 8. **Contract first.** Change `api/openapi.yaml`, run `make generate`, then implement. CI fails on a stale generated client or an unflagged breaking change.
 

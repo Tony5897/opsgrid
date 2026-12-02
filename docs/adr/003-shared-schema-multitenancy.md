@@ -23,7 +23,7 @@ Use shared tables. Every tenant-owned table has `organization_id uuid NOT NULL` 
 
 - **Positive:** a single migration stream; the database enforces isolation at the relationship level.
 - **Negative:** every index and FK carries `organization_id`; noisy-neighbor effects need rate limits.
-- **Follow-ups:** `test/integration/schema_test.go` checks composite keys and FKs for every tenant table.
+- **Follow-ups:** `TestSchemaTenantTablesHaveRLS` (`internal/platform/database/tenancy_integration_test.go`) and the G2 schema probes (`g2_schema_integration_test.go`) check RLS, org-leading keys and composite FKs on tenant tables.
 
 ## Revisit if
 

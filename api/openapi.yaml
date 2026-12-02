@@ -16,8 +16,9 @@ info:
     - POST commands require `Idempotency-Key`; updates require `If-Match`.
     - Every response carries `X-Request-Id` (`req_` + ULID); quote it when
       reporting problems. It also appears as `requestId` in problem bodies.
-    - Authentication is a BFF session cookie (`__Host-opsgrid_session`). The SPA
-      never sees IdP tokens (ADR-006).
+    - Authentication is a BFF session cookie (`__Host-opsgrid_session`; named
+      `opsgrid_session` on a loopback http development origin). The SPA never
+      sees IdP tokens (ADR-006).
   license:
     name: MIT
     identifier: MIT
@@ -645,6 +646,8 @@ components:
       name: __Host-opsgrid_session
       description: |
         Opaque BFF session secret (HttpOnly, Secure, SameSite=Lax, __Host- prefix).
+        On a loopback http development origin the cookie is `opsgrid_session`
+        without Secure, because browsers refuse Secure cookies there.
         Set by `/auth/callback`; cleared by `/auth/logout`.
   parameters:
     OrgId:

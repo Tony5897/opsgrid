@@ -11,7 +11,7 @@ import (
 
 const oidcHandshakeTTL = 10 * time.Minute
 
-// handshake is sealed into the __Host-oidc cookie between /auth/login and /auth/callback.
+// handshake is sealed into the OIDC handshake cookie (__Host-oidc; opsgrid_oidc on loopback http) between /auth/login and /auth/callback.
 type handshake struct {
 	State        string    `json:"state"`
 	Nonce        string    `json:"nonce"`

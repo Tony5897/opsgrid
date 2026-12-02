@@ -10,7 +10,7 @@ The backend must demonstrate typed service engineering, cancellation, concurrenc
 
 ## Decision
 
-Use Go 1.27.x (pinned via the `go`/`toolchain` directives in `go.mod`). Standard library first: `net/http`, `log/slog`, `context`, `testing` (including `testing/synctest` and fuzzing). Third-party libraries only where the stdlib has no equivalent (pgx, go-redis, coder/websocket, go-oidc, OpenTelemetry).
+Use Go 1.27.x (pinned via the `go` directive in `go.mod` and `mise.toml`). Standard library first: `net/http`, `log/slog`, `context`, `testing` (including `testing/synctest` and fuzzing). Third-party libraries only where the stdlib has no equivalent (pgx, go-redis, coder/websocket, go-oidc, OpenTelemetry).
 
 ## Alternatives considered
 

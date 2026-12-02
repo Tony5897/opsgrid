@@ -24,7 +24,7 @@ React 19 with React Compiler · Vite 8 · TypeScript (strict) · **TanStack Rout
 ## Consequences
 
 - **Positive:** URL-as-state, typed end to end, owned component code.
-- **Negative:** more libraries to keep current (Renovate).
+- **Negative:** more libraries to keep current (weekly dependency report, ADR-022).
 
 ## Revisit if
 

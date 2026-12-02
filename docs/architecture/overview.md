@@ -22,7 +22,7 @@ The build plan is in [`IMPLEMENTATION_PLAN.md`](../../IMPLEMENTATION_PLAN.md). D
 8. Can a failed request be traced from the browser through SQL and through an asynchronous worker?
 9. Can a developer clone the repository and reproduce the system?
 
-Each answer is backed by an automated test, a database invariant, a trace or a document. The links are tracked in [`docs/evidence/ledger.md`](../evidence/ledger.md).
+Each answer is to be backed by an automated test, a database invariant, a trace or a document, delivered at the gate that owns it. Questions 1, 7 (in part) and 9 are answered today; the links, and what is still open, are tracked in [`docs/evidence/ledger.md`](../evidence/ledger.md).
 
 ## 2. System shape
 
@@ -97,6 +97,8 @@ The two tenants are fully independent. One demo user (`alex`) belongs to both, a
 
 ## 6. Roles and permissions (initial)
 
+The initial design is below. The implemented map lives in [`internal/platform/authz`](../../internal/platform/authz) and is rendered as the generated [permission matrix](../security/permission-matrix.md), which is authoritative.
+
 | Role | Permissions |
 |---|---|
 | owner | `*` |
@@ -161,6 +163,8 @@ Authorization goes through one `Authorizer.Can(ctx, principal, permission, resou
 Delivery is **at-least-once with idempotent processing**. Nothing in the system claims exactly-once execution.
 
 ## 9. Metrics
+
+Planned instrumentation; the set is built out gate by gate and completed with tracing in Gate 8.
 
 ```text
 http_requests_total · http_request_duration_seconds · http_errors_total

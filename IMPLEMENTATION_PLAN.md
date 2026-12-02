@@ -1,10 +1,12 @@
 # OpsGrid — Implementation Plan (build-ready)
 
+> **Status:** Gates 0–2 are complete (tags `gate-0-foundation`, `gate-1-identity-tenancy`, `gate-2-core-domain`). Gate 3 (scheduling) is next. This document is the plan; the [evidence ledger](docs/evidence/ledger.md) records what is actually proven, and where the two differ the ledger is current.
+
 ## Context
 
-The [architecture overview](docs/architecture/overview.md) describes **OpsGrid**. OpsGrid is a real-time, multi-tenant field-service platform (Go modular monolith + React/TS + PostgreSQL 18 + Redis 8 + Keycloak + OTel) built as a flagship portfolio project. The overview gives the *why* and the *what*: the architecture, the guarantees, the gates and the proof matrix. On its own it does not give the *how* at the level needed to start typing. It has no exact libraries, algorithms, schema/RLS mechanics, UX/design system, CI/supply-chain spec, or work packages with exit criteria. It also has a few technical gaps (listed in §1) that would cause bugs if built as written.
+The [architecture overview](docs/architecture/overview.md) describes **OpsGrid**. OpsGrid is a real-time, multi-tenant field-service platform (Go modular monolith + React/TS + PostgreSQL 18 + Redis 8 + Keycloak + OTel) built to demonstrate production-grade engineering end to end. The overview gives the *why* and the *what*: the architecture, the guarantees, the gates and the proof matrix. On its own it does not give the *how* at the level needed to start typing. It has no exact libraries, algorithms, schema/RLS mechanics, UX/design system, CI/supply-chain spec, or work packages with exit criteria. It also has a few technical gaps (listed in §1) that would cause bugs if built as written.
 
-This plan turns the doc into an executable blueprint. Where the overview and this plan disagree, **this plan wins**, and each disagreement is recorded as an ADR. Nothing here weakens a guarantee from the source doc. Every change either makes a guarantee easier to enforce or adds one.
+This plan turns the overview into an executable blueprint. Where the overview and this plan disagree, **this plan wins**, and each disagreement is recorded as an ADR. Nothing here weakens a guarantee from the overview. Every change either makes a guarantee easier to enforce or adds one.
 
 **Outcome:** a clean clone runs `make dev` and gets the full system. Each gate merges in a demonstrable state. The final README claim links every clause to code, a test, a trace, a benchmark or a doc.
 
@@ -16,8 +18,8 @@ Commit the planning artifacts before any code, so that the repo itself carries t
 
 - `IMPLEMENTATION_PLAN.md` (this plan) at the repo root
 - `docs/architecture/overview.md`: the architecture overview (guarantees, threat/failure matrices, demo script) that this plan references as "the overview"
-- `docs/adr/000-template.md` (MADR 4 format) and ADRs 001–021 (§1), each 1 page: Context / Decision / Consequences / Revisit-if
-- `docs/evidence/ledger.md`: the doc's Definition-of-Done matrix with one empty "Evidence link" column per property. It is filled gate by gate.
+- `docs/adr/000-template.md` (MADR 4 format) and ADRs 001–022 (§1 and §2), each 1 page: Context / Decision / Consequences / Revisit-if
+- `docs/evidence/ledger.md`: the overview's Definition-of-Done matrix with one empty "Evidence link" column per property. It is filled gate by gate.
 - `docs/CONTRIBUTING.md`: engineering conventions (layering rules, "no handler logic", "every mutation = command spine", test commands, never weaken RLS/constraints to make a test pass), written as ordinary project conventions
 - `README.md` stub using the narrative structure from the overview (no badge wall)
 - `git init`, `main` protected, Conventional Commits, PR template with an **Evidence checklist** (tests added, ledger updated, ADR if decision, screenshots for UI)
@@ -29,22 +31,22 @@ Commit the planning artifacts before any code, so that the repo itself carries t
 | # | Decision | Why / what it fixes |
 |---|---|---|
 | ADR-001…010 | As listed in the overview (modular monolith, Go, shared-schema MT, RLS, SQL-first, OIDC BFF, outbox, Redis Streams, WS event model, no K8s) | Unchanged |
-| ADR-011 | **OpenAPI version chosen by a Gate 0 compatibility spike.** Try 3.2.1 → 3.1.x → 3.0.4 against the real generators (oapi-codegen strict-server, `@hey-api/openapi-ts`) and pick the highest that round-trips without hand patches | The doc flagged tool lag. This makes the call evidence-based and timeboxed (½ day) |
-| ADR-012 | **Errors = RFC 9457 Problem Details** (`application/problem+json`) with extension members `code`, `requestId`, `traceId`, `details` | Standards-based. The doc's stable error codes are kept as `code` |
-| ADR-013 | **Sessions stored in PostgreSQL**, not Redis (hashed session ID, encrypted refresh token) | The doc's failure matrix requires core sync operations to survive a Redis outage. Redis-backed sessions would log everyone out |
-| ADR-014 | **Router = Go stdlib `net/http.ServeMux`** (method + wildcard patterns, `r.PathValue`). No chi | Fewer deps. The doc's `chi.URLParam` example becomes `r.PathValue("workOrderID")` |
+| ADR-011 | **OpenAPI version chosen by a Gate 0 compatibility spike.** Try 3.2.1 → 3.1.x → 3.0.4 against the real generators (oapi-codegen strict-server, `@hey-api/openapi-ts`) and pick the highest that round-trips without hand patches | The overview flagged tool lag. This makes the call evidence-based and timeboxed (½ day) |
+| ADR-012 | **Errors = RFC 9457 Problem Details** (`application/problem+json`) with extension members `code`, `requestId`, `traceId`, `details` | Standards-based. The overview's stable error codes are kept as `code` |
+| ADR-013 | **Sessions stored in PostgreSQL**, not Redis (hashed session ID, encrypted refresh token) | The overview's failure matrix requires core sync operations to survive a Redis outage. Redis-backed sessions would log everyone out |
+| ADR-014 | **Router = Go stdlib `net/http.ServeMux`** (method + wildcard patterns, `r.PathValue`). No chi | Fewer deps. The overview's `chi.URLParam` example becomes `r.PathValue("workOrderID")` |
 | ADR-015 | **IDs = UUIDv7 via PostgreSQL 18 native `uuidv7()`**. Humans see per-org sequential numbers (`WO-1844`) from an `organization_counters` row updated in the same tx | Time-ordered, index-friendly PKs. Readable numbers without leaking global counts |
 | ADR-016 | **Frontend stack** (§7.2): React 19 + React Compiler, Vite, TanStack Router/Query/Table/Virtual, Tailwind v4 + shadcn/ui (Radix), dnd-kit, Biome, Vitest browser mode, Storybook, MSW | Type-safe URL state, owned components, accessible DnD |
 | ADR-017 | **Local S3-compatible server chosen by spike** (Garage or SeaweedFS; MinIO is avoided because of its 2025 distribution/maintenance changes). Requirements: presigned PUT/GET, CORS for browser PUT, Compose-friendly | Direct-upload flow must work locally exactly as on R2 |
-| ADR-018 | **Logs: slog JSON to stdout is the source of truth.** It ships to Loki via the `otelslog` bridge if the OTel Go logs signal is stable by Gate 8; otherwise Grafana Alloy Docker discovery | Keeps the doc's caution but closes the "logs/Loki if desired" gap |
-| ADR-019 | **CSRF: `http.CrossOriginProtection` (Go ≥1.25, Fetch-Metadata based) + `SameSite=Lax` `__Host-` cookie + required `X-OpsGrid-CSRF: 1` header on unsafe methods** | Defense-in-depth with no token plumbing |
+| ADR-018 | **Logs: slog JSON to stdout is the source of truth.** It ships to Loki via the `otelslog` bridge if the OTel Go logs signal is stable by Gate 8; otherwise Grafana Alloy Docker discovery | Keeps the overview's caution but closes the "logs/Loki if desired" gap |
+| ADR-019 | **CSRF: `http.CrossOriginProtection` (Go ≥1.25, Fetch-Metadata based) + `SameSite=Lax` `__Host-` cookie (plain names only for a loopback `http` origin in local dev) + required `X-OpsGrid-CSRF: 1` header on unsafe methods** | Defense-in-depth with no token plumbing |
 | ADR-020 | **SPA served by the Go BFF** (`embed.FS`) in prod, so it is same-origin: no CORS and simple cookies. In dev, Vite proxies `/v1` and `/auth` to the API | Removes a whole class of cookie/CORS bugs |
 | ADR-021 | **Event envelope follows CloudEvents 1.0 attribute names** (`id, source, type, subject, time, specversion, dataschema`) + `traceparent` extension | Standard shape, versionable, trace-linkable |
 
 **Gaps in the overview fixed by this plan (implementers must follow these):**
 1. **The RLS `current_setting` pitfall.** Once a tx-local setting has been used on a pooled connection, it reads back as `''`, not NULL, and `''::uuid` throws. All policies call `app.current_org_id()`, which returns `NULLIF(current_setting('app.organization_id', true), '')::uuid`, wrapped as `(SELECT app.current_org_id())` so it is evaluated once per statement (initplan).
 2. **Duplicate scheduling state.** `work_orders.scheduled_start/end` duplicates `assignments`. It is replaced by `work_orders.requested_window tstzrange` (the customer's preferred window). Actual schedule = the active assignment. Invariant: **at most one active assignment per work order** (partial unique index).
-3. **Retries on Redis Streams need a delay mechanism.** The doc says "backoff" without saying how. See §4.9 (ZSET retry scheduler).
+3. **Retries on Redis Streams need a delay mechanism.** The overview says "backoff" without saying how. See §4.9 (ZSET retry scheduler).
 4. **Realtime fan-out path was unspecified.** The relay publishes durable jobs to Streams *and* ephemeral notifications to Redis Pub/Sub. API nodes subscribe to Pub/Sub (§4.10).
 5. **The idempotency "reserve" step** is implemented in the *same* transaction as the business write, so concurrent duplicates serialize on the unique index (§4.6).
 6. **The outbox relay needs cross-tenant read without `BYPASSRLS`.** It gets a dedicated role with a role-targeted policy on `outbox_events` only (§5.1).
@@ -54,8 +56,8 @@ Commit the planning artifacts before any code, so that the repo itself carries t
 
 ## 2. Toolchain & version policy
 
-- **Pinned via `mise.toml`:** Go 1.27.x, Node 24 LTS, pnpm 12.x. Go dev tools are pinned with the **`tool` directive in `go.mod`** (`go tool sqlc`, `go tool oapi-codegen`, `go tool goose`, `go tool golangci-lint`), with no global installs.
-- **Containers pinned by digest:** `postgres:18.6`, `redis:8.10`, `quay.io/keycloak/keycloak:26.7.4`, `otel/opentelemetry-collector-contrib`, `prom/prometheus`, `grafana/tempo`, `grafana/loki`, `grafana/grafana`, `axllent/mailpit`, `ghcr.io/shopify/toxiproxy`, plus the S3 server from ADR-017.
+- **Pinned via `mise.toml`:** Go 1.27.x, Node 24 LTS, pnpm 12.x. Go dev tools are pinned with the **`tool` directive in a separate `tools/go.mod`** and run as `go tool -modfile=tools/go.mod <tool>` (sqlc, oapi-codegen, goose, golangci-lint, govulncheck), so tool dependencies never enter the application module and nothing is installed globally.
+- **Containers pinned to exact version tags:** `postgres:18.6`, `redis:8.10.0-alpine`, `quay.io/keycloak/keycloak:26.7.5`, `otel/opentelemetry-collector-contrib`, `prom/prometheus`, `grafana/tempo`, `grafana/loki`, `grafana/grafana`, `axllent/mailpit`, `ghcr.io/shopify/toxiproxy`, plus the S3 server from ADR-017.
 - **Dependency upgrades** are reported weekly (a tracking issue plus `make deps`) and applied by the maintainer. No bot commits or PRs (ADR-022).
 - **Go libraries:** `jackc/pgx/v5` (+pgxpool), `sqlc`, `pressly/goose/v3` (SQL migrations, embedded), `redis/go-redis/v9`, `coder/websocket`, `coreos/go-oidc/v3` + `x/oauth2`, `oapi-codegen` (strict server, std-http), `aws-sdk-go-v2/s3` (presign; works with R2), `go.opentelemetry.io/otel` + `otelhttp` + `otelpgx` + `redisotel`, `johnfercher/maroto/v2` (PDF), `pgregory.net/rapid` (property tests), `testcontainers-go`, `stretchr/testify` (assert only), `go-faker/faker` (seeded).
 - **Analysis:** golangci-lint v2 (`govet, staticcheck, errcheck, errorlint, gosec, revive, bodyclose, sqlclosecheck, noctx, contextcheck, exhaustive, depguard, gocritic`), `govulncheck`, **squawk** (Postgres migration safety linter), Redocly CLI (OpenAPI lint), **oasdiff** (breaking-change gate).
@@ -75,16 +77,16 @@ opsgrid/
 │   ├── <domain>/                # tenancy, customers, sites, assets, workorders, scheduling,
 │   │                            # notes, attachments, audit, notifications, reporting, realtime, idempotency
 │   │   ├── domain.go            # types, state machine, invariants (pure; no IO)
-│   │   ├── service.go           # application commands/queries (uses Repo interface + Tx)
-│   │   ├── repo_pg.go           # sqlc-backed implementation
+│   │   ├── service.go           # application commands/queries; parameterized pgx SQL inside InTenantTx today
+│   │   ├── repo_pg.go           # planned: sqlc-backed repository once query sets stabilize (ADR-005)
 │   │   ├── http.go              # transport adapter (implements generated strict-server iface)
 │   │   └── *_test.go
 │   └── platform/{database,redisx,storage,telemetry,httpx,authn,authz,outbox,streams,config,clock}
 ├── db/{migrations,queries,seed}/ + sqlc.yaml
-├── api/openapi.yaml             # source of truth (split files under api/paths, api/schemas, bundled in CI)
+├── api/openapi.yaml             # source of truth (one file; split into api/paths, api/schemas if it outgrows that)
 ├── infra/{compose,keycloak/realm-opsgrid.json,otel,prometheus,grafana/dashboards,tempo,loki,toxiproxy}
 ├── test/{integration,e2e,load,failure,proofs}/
-├── docs/{architecture,adr,security,runbooks,postmortems,benchmarks,evidence,plan}/
+├── docs/{architecture,adr,security,runbooks,postmortems,benchmarks,evidence,images}/
 ├── .github/{workflows,ISSUE_TEMPLATE,pull_request_template.md,CODEOWNERS}
 ├── compose.yaml  Dockerfile  Makefile  mise.toml  go.mod  pnpm-workspace.yaml  README.md
 ```
@@ -182,7 +184,7 @@ The state machine is tested **exhaustively** (every from×cmd pair) and with **r
 
 ### 4.11 Identity & session (BFF)
 - Keycloak realm `opsgrid` is imported from `infra/keycloak/realm-opsgrid.json` (demo users, confidential client `opsgrid-bff`, exact redirect URIs, PKCE S256 required, back-channel logout URL, brute-force detection on).
-- Flow: `/auth/login` → state + nonce + PKCE verifier in a short-lived signed `__Host-oidc` cookie → Keycloak → `/auth/callback` validates state, nonce and ID token → upsert `users` by `(issuer, subject)` → create session → set the cookie `__Host-opsgrid_session` (Secure, HttpOnly, SameSite=Lax, Path=/).
+- Flow: `/auth/login` → state + nonce + PKCE verifier in a short-lived signed `__Host-oidc` cookie → Keycloak → `/auth/callback` validates state, nonce and ID token → upsert `users` by `(issuer, subject)` → create session → set the cookie `__Host-opsgrid_session` (Secure, HttpOnly, SameSite=Lax, Path=/). Local development on a loopback `http` origin uses `opsgrid_session` / `opsgrid_oidc` without `Secure`; any other `http` origin is rejected at startup. A failed browser callback redirects to `/?authError=1` instead of rendering problem JSON.
 - `sessions(id_hash sha256, user_id, created_at, last_seen_at, absolute_expires_at (12h), idle_expires_at (sliding 2h), refresh_token_enc (AES-256-GCM, key from env/KMS), ip, user_agent)`. The session ID rotates at login.
 - `/auth/logout` deletes the session and does RP-initiated logout. `/auth/backchannel-logout` verifies the logout token and deletes the matching sessions.
 - Follows RFC 9700 (OAuth 2.0 Security BCP): no implicit flow, no ROPC, exact redirects.
@@ -330,7 +332,7 @@ Semantic landmarks, skip link, focus moves to the `h1` on route change, visible 
 |---|---|---|
 | Go unit/property | `go test`, rapid, fuzz (`FuzzTransition`, `FuzzCursorDecode`, `FuzzWSMessage`, `FuzzFingerprintCanonicalize`) | Domain, codecs |
 | Go integration | testcontainers PG18 + Redis8. **Per-test DB cloned from a migrated template** (`CREATE DATABASE t_x TEMPLATE opsgrid_tpl`) for speed + isolation | Repos, RLS, constraints, idempotency, outbox |
-| Schema invariants | `test/integration/schema_test.go` queries `pg_catalog` | Every tenant table: RLS forced + policy + composite key; runtime role not owner/BYPASSRLS |
+| Schema invariants | `TestSchemaTenantTablesHaveRLS` and `TestRuntimeRolesAreHardened` in `internal/platform/database/` query `pg_catalog` | Every tenant table: RLS forced + policy + composite key; runtime role not owner/BYPASSRLS |
 | Tenant isolation matrix | Table-driven, generated from the OpenAPI route list, so **a new endpoint without a matrix entry fails CI** | 5 rows from the overview × every tenant route |
 | Concurrency proofs | `test/proofs/`: 100-goroutine schedule race, 50× same-key POST, version race | Asserts the final DB invariant (0 overlaps, 1 WO, 1 audit) |
 | Failure | `test/failure/` Go scenarios driving Docker + **Toxiproxy** (latency, reset, down) + process kill | The overview's 13-row failure matrix, one test each |
@@ -376,11 +378,11 @@ WP: migrations 00002–00003; OIDC BFF (§4.11); sessions; `/v1/me`; org resolut
 **Exit proofs:** the overview's 4 hostile statements as tests; removed member denied on the next request; RLS fail-closed when context is missing (`rls_context_missing` path returns zero rows/denies); runtime role is not owner/BYPASSRLS (schema test); session fixation (ID rotates on login); CSRF cross-site POST rejected.
 
 ### G2 — Core domain (L)
-WP: migrations 00005–00008, 00010 (notes-only; attachments later), 00011 (audit_events); customers/sites/assets CRUD; work orders with the state machine, audit, per-org numbering; keyset pagination + filters; search; **UX:** Work Orders list, Work Order Detail (header actions from the state machine), Customers/Sites/Assets pages, Create WO dialog (RHF+Zod, Idempotency-Key per intent), skeleton/empty/error states, ⌘K palette (navigate + search).
+WP: migrations 00005–00008, 00010 (notes-only; attachments later), 00011 (audit_events), 00013 (idempotency_keys), with 00009 and 00012 reserved as placeholders; customers/sites/assets CRUD; work orders with the state machine, audit, per-org numbering; keyset pagination + filters; search; **UX:** Work Orders list, Work Order Detail (header actions from the state machine), Customers/Sites/Assets pages, Create WO dialog (RHF+Zod, Idempotency-Key per intent), skeleton/empty/error states, ⌘K palette (navigate + search).
 **Exit:** exhaustive + property state-machine tests; composite-FK cross-org insert rejected; every mutation writes audit (an integration test asserts audit rows per command); OpenAPI codegen diff clean; Storybook coverage for all new components.
 
 ### G3 — Scheduling (L) — *first systems showcase*
-WP: migration 00006 + 00008; scheduling service (`Schedule/Unschedule/Reassign` within the WO state machine); `/schedule` endpoint with busy intervals; soft warnings (working hours, time-off); **UX:** Dispatch Board (lanes, unassigned queue, DnD + keyboard Assign dialog, conflict shading, optimistic placement + rollback), Schedule calendar (week view per tech).
+WP: migration 00009 (assignments, filling the reserved slot); scheduling service (`Schedule/Unschedule/Reassign` within the WO state machine); `/schedule` endpoint with busy intervals; soft warnings (working hours, time-off); **UX:** Dispatch Board (lanes, unassigned queue, DnD + keyboard Assign dialog, conflict shading, optimistic placement + rollback), Schedule calendar (week view per tech).
 **Exit:** `test/proofs/schedule_race`: 100 concurrent overlapping assignments → exactly the compatible winners commit and the `SELECT` overlap audit query returns 0. Board keyboard-only E2E passes. axe clean.
 
 ### G4 — Concurrency safety (M)
@@ -392,7 +394,7 @@ WP: gateway (§4.10) single node → Redis Pub/Sub multi-node (run 2 API replica
 **Exit:** Playwright dispatcher→technician live assignment (<500ms p95 local); technician offline → server changes → reconnect → UI equals the DB (convergence); unauthorized topic subscribe → error + metric; slow-consumer test (synctest + integration) disconnects at the bound and memory stays flat; WS works across 2 API nodes.
 
 ### G6 — Async reliability (L)
-WP: outbox (migration 00012 + LISTEN/NOTIFY), relay, Streams consumer groups, retry ZSET scheduler, XAUTOCLAIM, DLQ + redrive, processed_messages, notification worker (Mailpit), **UX:** Platform Health screen + DLQ table.
+WP: outbox (migration 00012, filling the reserved slot, + LISTEN/NOTIFY), relay, Streams consumer groups, retry ZSET scheduler, XAUTOCLAIM, DLQ + redrive, processed_messages, notification worker (Mailpit), **UX:** Platform Health screen + DLQ table.
 **Exit:** the overview's 7-item async checklist + outbox crash cases A–D as `test/failure/` scenarios (process kill at injected points via a `FAILPOINT` env hook compiled only under the `failpoints` build tag).
 
 ### G7 — Files & reports (M)
@@ -423,7 +425,7 @@ WP: polished demo seed (realistic names, history, photos), README in the overvie
 
 | Risk | Likelihood / impact | Mitigation |
 |---|---|---|
-| Scope too large for the team's bandwidth | H/H | Gates are independently shippable. G0–G6 alone is already a top-tier portfolio. Cut stretch first, then G7 PDF, never proofs |
+| Scope too large for the team's bandwidth | H/H | Gates are independently shippable, and G0–G6 already exercise every core guarantee. Cut stretch first, then G7 PDF, never proofs |
 | OpenAPI 3.2 tool lag | M/M | ADR-011 spike in G0 |
 | RLS performance pitfalls (per-row function calls) | M/M | `(SELECT fn())` initplan pattern, simple tenant-ID policies only, EXPLAIN checks in G10 |
 | Keycloak config drift / complexity | M/M | Realm committed as JSON and imported at boot; no clicking in the admin UI |

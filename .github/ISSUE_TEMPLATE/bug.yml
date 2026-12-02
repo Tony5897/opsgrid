@@ -17,4 +17,4 @@ body:
     id: area
     attributes:
       label: Area
-      options: [tenancy, auth, work-orders, scheduling, realtime, async, attachments, observability, web-ui, infra]
+      options: [tenancy, auth, customers, sites, assets, work-orders, audit, scheduling, realtime, async, attachments, observability, web-ui, infra]

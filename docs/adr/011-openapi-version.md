@@ -42,4 +42,4 @@ Findings:
 
 ## Revisit if
 
-oapi-codegen generates the 3.2.1 + `type: [T, "null"]` sample successfully. Re-run the spike script when Renovate bumps oapi-codegen.
+oapi-codegen generates the 3.2.1 + `type: [T, "null"]` sample successfully. Re-run the spike script when the weekly dependency report (ADR-022) flags a new oapi-codegen release.
