@@ -51,9 +51,9 @@ func NewService(db *database.DB, cursorSecret []byte) *Service {
 
 // List returns recent audit events newest-first.
 func (s *Service) List(ctx context.Context, orgID uuid.UUID, limit int, cursor *string) (Page, error) {
-	p, ok := tenancy.AuthzPrincipalFromContext(ctx)
-	if !ok {
-		return Page{}, apperr.New(apperr.CodeAuthenticationRequired, "Sign in to continue.")
+	p, err := tenancy.PrincipalForOrg(ctx, orgID)
+	if err != nil {
+		return Page{}, err
 	}
 	if !s.authz.Can(ctx, p, authz.PermissionAuditRead, nil) {
 		return Page{}, apperr.Forbidden()

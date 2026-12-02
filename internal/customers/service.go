@@ -102,10 +102,10 @@ func New(db *database.DB, clk clock.Clock, cursorSecret []byte) *Service {
 	return &Service{db: db, clock: clk, cursorSecret: cursorSecret, authz: authz.New()}
 }
 
-func (s *Service) require(ctx context.Context, perm authz.Permission) (authz.Principal, error) {
-	p, ok := tenancy.AuthzPrincipalFromContext(ctx)
-	if !ok {
-		return authz.Principal{}, apperr.New(apperr.CodeAuthenticationRequired, "Sign in to continue.")
+func (s *Service) require(ctx context.Context, orgID uuid.UUID, perm authz.Permission) (authz.Principal, error) {
+	p, err := tenancy.PrincipalForOrg(ctx, orgID)
+	if err != nil {
+		return authz.Principal{}, err
 	}
 	if !s.authz.Can(ctx, p, perm, nil) {
 		return authz.Principal{}, apperr.Forbidden()
@@ -115,7 +115,7 @@ func (s *Service) require(ctx context.Context, perm authz.Permission) (authz.Pri
 
 // List returns a keyset page ordered by name, id.
 func (s *Service) List(ctx context.Context, orgID uuid.UUID, limit int, cursor *string) (Page, error) {
-	if _, err := s.require(ctx, authz.PermissionCustomerRead); err != nil {
+	if _, err := s.require(ctx, orgID, authz.PermissionCustomerRead); err != nil {
 		return Page{}, err
 	}
 	limit = pagination.ClampLimit(&limit)
@@ -184,7 +184,7 @@ func (s *Service) List(ctx context.Context, orgID uuid.UUID, limit int, cursor *
 
 // Get returns one customer.
 func (s *Service) Get(ctx context.Context, orgID, customerID uuid.UUID) (Customer, error) {
-	if _, err := s.require(ctx, authz.PermissionCustomerRead); err != nil {
+	if _, err := s.require(ctx, orgID, authz.PermissionCustomerRead); err != nil {
 		return Customer{}, err
 	}
 	return s.get(ctx, orgID, customerID)
@@ -203,7 +203,7 @@ func (s *Service) get(ctx context.Context, orgID, customerID uuid.UUID) (Custome
 
 // Create inserts a customer with idempotency.
 func (s *Service) Create(ctx context.Context, orgID uuid.UUID, in CreateInput, idemKey, requestID string, body []byte) (Customer, bool, error) {
-	actor, err := s.require(ctx, authz.PermissionCustomerCreate)
+	actor, err := s.require(ctx, orgID, authz.PermissionCustomerCreate)
 	if err != nil {
 		return Customer{}, false, err
 	}
@@ -257,7 +257,7 @@ func (s *Service) Create(ctx context.Context, orgID uuid.UUID, in CreateInput, i
 
 // Update patches a customer with version concurrency.
 func (s *Service) Update(ctx context.Context, orgID, customerID uuid.UUID, in UpdateInput, requestID string) (Customer, error) {
-	actor, err := s.require(ctx, authz.PermissionCustomerUpdate)
+	actor, err := s.require(ctx, orgID, authz.PermissionCustomerUpdate)
 	if err != nil {
 		return Customer{}, err
 	}
@@ -318,7 +318,7 @@ func (s *Service) Update(ctx context.Context, orgID, customerID uuid.UUID, in Up
 
 // Delete soft-deletes a customer (status → inactive).
 func (s *Service) Delete(ctx context.Context, orgID, customerID uuid.UUID, requestID string) error {
-	actor, err := s.require(ctx, authz.PermissionCustomerDelete)
+	actor, err := s.require(ctx, orgID, authz.PermissionCustomerDelete)
 	if err != nil {
 		return err
 	}
@@ -356,7 +356,7 @@ func (s *Service) Delete(ctx context.Context, orgID, customerID uuid.UUID, reque
 
 // ListContacts returns contacts for a customer.
 func (s *Service) ListContacts(ctx context.Context, orgID, customerID uuid.UUID) ([]Contact, error) {
-	if _, err := s.require(ctx, authz.PermissionCustomerRead); err != nil {
+	if _, err := s.require(ctx, orgID, authz.PermissionCustomerRead); err != nil {
 		return nil, err
 	}
 	var out []Contact
@@ -387,7 +387,7 @@ func (s *Service) ListContacts(ctx context.Context, orgID, customerID uuid.UUID)
 
 // CreateContact inserts a contact with idempotency.
 func (s *Service) CreateContact(ctx context.Context, orgID, customerID uuid.UUID, in ContactCreateInput, idemKey, requestID string, body []byte) (Contact, bool, error) {
-	actor, err := s.require(ctx, authz.PermissionCustomerUpdate)
+	actor, err := s.require(ctx, orgID, authz.PermissionCustomerUpdate)
 	if err != nil {
 		return Contact{}, false, err
 	}
@@ -437,7 +437,7 @@ func (s *Service) CreateContact(ctx context.Context, orgID, customerID uuid.UUID
 
 // UpdateContact patches a contact.
 func (s *Service) UpdateContact(ctx context.Context, orgID, customerID, contactID uuid.UUID, in ContactUpdateInput, requestID string) (Contact, error) {
-	actor, err := s.require(ctx, authz.PermissionCustomerUpdate)
+	actor, err := s.require(ctx, orgID, authz.PermissionCustomerUpdate)
 	if err != nil {
 		return Contact{}, err
 	}
@@ -498,7 +498,7 @@ func (s *Service) UpdateContact(ctx context.Context, orgID, customerID, contactI
 
 // DeleteContact removes a contact.
 func (s *Service) DeleteContact(ctx context.Context, orgID, customerID, contactID uuid.UUID, requestID string) error {
-	actor, err := s.require(ctx, authz.PermissionCustomerUpdate)
+	actor, err := s.require(ctx, orgID, authz.PermissionCustomerUpdate)
 	if err != nil {
 		return err
 	}

@@ -153,7 +153,10 @@ func (rt *runtime) publicHandler() (http.Handler, error) {
 		Assets:     assets.NewHandler(assets.New(rt.db, clk, cursorSecret)),
 		WorkOrders: workorders.NewHandler(workorders.New(rt.db, clk, cursorSecret)),
 		Audit:      audit.NewHandler(audit.NewService(rt.db, cursorSecret)),
-	}, apiMux, rt.log)
+	}, apiMux, rt.log,
+		// Runs after route matching so {orgId} is bound; see api.Handler.
+		tenancy.ResolveOrg(tenancySvc, rt.log),
+	)
 
 	apiChain := httpx.Chain(routes,
 		httpx.SecurityHeaders(rt.cfg.IsProduction(), ""),
@@ -161,7 +164,6 @@ func (rt *runtime) publicHandler() (http.Handler, error) {
 		csrf,
 		sessionMW,
 		authn.RequireAuth(rt.log),
-		tenancy.ResolveOrg(tenancySvc, rt.log),
 	)
 	authChain := httpx.Chain(authHandler,
 		httpx.SecurityHeaders(rt.cfg.IsProduction(), ""),

@@ -235,7 +235,11 @@ func (s *Server) ListAuditEvents(ctx context.Context, req gen.ListAuditEventsReq
 }
 
 // Handler mounts the generated routes on mux with OpsGrid error handling.
-func Handler(srv gen.StrictServerInterface, mux *http.ServeMux, log *slog.Logger) http.Handler {
+//
+// routeMW run after the router has matched a route and bound its path
+// values, so they can read r.PathValue (e.g. tenancy.ResolveOrg reads
+// {orgId}). Middleware wrapped around the returned handler cannot.
+func Handler(srv gen.StrictServerInterface, mux *http.ServeMux, log *slog.Logger, routeMW ...gen.MiddlewareFunc) http.Handler {
 	strict := gen.NewStrictHandlerWithOptions(srv, nil, gen.StrictHTTPServerOptions{
 		RequestErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
 			httpx.WriteError(w, r, log, apperr.Wrap(err, apperr.CodeValidationFailed, "The request is malformed."))
@@ -245,7 +249,8 @@ func Handler(srv gen.StrictServerInterface, mux *http.ServeMux, log *slog.Logger
 		},
 	})
 	return gen.HandlerWithOptions(strict, gen.StdHTTPServerOptions{
-		BaseRouter: mux,
+		BaseRouter:  mux,
+		Middlewares: routeMW,
 		ErrorHandlerFunc: func(w http.ResponseWriter, r *http.Request, err error) {
 			// Parameter binding failures (bad path/query/header values).
 			httpx.WriteError(w, r, log, apperr.Wrap(err, apperr.CodeValidationFailed, "A request parameter is invalid."))

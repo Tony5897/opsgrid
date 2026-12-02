@@ -86,10 +86,10 @@ func New(db *database.DB, clk clock.Clock, cursorSecret []byte) *Service {
 	return &Service{db: db, clock: clk, cursorSecret: cursorSecret, authz: authz.New()}
 }
 
-func (s *Service) require(ctx context.Context, perm authz.Permission) (authz.Principal, error) {
-	p, ok := tenancy.AuthzPrincipalFromContext(ctx)
-	if !ok {
-		return authz.Principal{}, apperr.New(apperr.CodeAuthenticationRequired, "Sign in to continue.")
+func (s *Service) require(ctx context.Context, orgID uuid.UUID, perm authz.Permission) (authz.Principal, error) {
+	p, err := tenancy.PrincipalForOrg(ctx, orgID)
+	if err != nil {
+		return authz.Principal{}, err
 	}
 	if !s.authz.Can(ctx, p, perm, nil) {
 		return authz.Principal{}, apperr.Forbidden()
@@ -99,7 +99,7 @@ func (s *Service) require(ctx context.Context, perm authz.Permission) (authz.Pri
 
 // List returns work orders with optional status and full-text filters.
 func (s *Service) List(ctx context.Context, orgID uuid.UUID, limit int, cursor *string, status *Status, q *string) (Page, error) {
-	if _, err := s.require(ctx, authz.PermissionWorkOrderRead); err != nil {
+	if _, err := s.require(ctx, orgID, authz.PermissionWorkOrderRead); err != nil {
 		return Page{}, err
 	}
 	limit = pagination.ClampLimit(&limit)
@@ -187,7 +187,7 @@ func nullTime(t time.Time) any {
 
 // Get returns one work order.
 func (s *Service) Get(ctx context.Context, orgID, workOrderID uuid.UUID) (WorkOrder, error) {
-	if _, err := s.require(ctx, authz.PermissionWorkOrderRead); err != nil {
+	if _, err := s.require(ctx, orgID, authz.PermissionWorkOrderRead); err != nil {
 		return WorkOrder{}, err
 	}
 	var wo WorkOrder
@@ -206,7 +206,7 @@ func (s *Service) Get(ctx context.Context, orgID, workOrderID uuid.UUID) (WorkOr
 
 // Create allocates a number and inserts a draft work order.
 func (s *Service) Create(ctx context.Context, orgID uuid.UUID, in CreateInput, idemKey, requestID string, body []byte) (WorkOrder, bool, error) {
-	actor, err := s.require(ctx, authz.PermissionWorkOrderCreate)
+	actor, err := s.require(ctx, orgID, authz.PermissionWorkOrderCreate)
 	if err != nil {
 		return WorkOrder{}, false, err
 	}
@@ -296,7 +296,7 @@ func (s *Service) Create(ctx context.Context, orgID uuid.UUID, in CreateInput, i
 
 // Transition applies a domain command (schedule/unschedule/...).
 func (s *Service) Transition(ctx context.Context, orgID, workOrderID uuid.UUID, cmd Command, idemKey, requestID string) (WorkOrder, error) {
-	actor, err := s.require(ctx, authz.PermissionWorkOrderUpdate)
+	actor, err := s.require(ctx, orgID, authz.PermissionWorkOrderUpdate)
 	if err != nil {
 		return WorkOrder{}, err
 	}
@@ -357,7 +357,7 @@ func (s *Service) Transition(ctx context.Context, orgID, workOrderID uuid.UUID, 
 
 // ListNotes returns notes for a work order.
 func (s *Service) ListNotes(ctx context.Context, orgID, workOrderID uuid.UUID) ([]Note, error) {
-	if _, err := s.require(ctx, authz.PermissionWorkOrderRead); err != nil {
+	if _, err := s.require(ctx, orgID, authz.PermissionWorkOrderRead); err != nil {
 		return nil, err
 	}
 	var out []Note
@@ -388,7 +388,7 @@ func (s *Service) ListNotes(ctx context.Context, orgID, workOrderID uuid.UUID) (
 
 // CreateNote appends a note.
 func (s *Service) CreateNote(ctx context.Context, orgID, workOrderID uuid.UUID, bodyText, idemKey, requestID string, rawBody []byte) (Note, bool, error) {
-	actor, err := s.require(ctx, authz.PermissionWorkOrderUpdate)
+	actor, err := s.require(ctx, orgID, authz.PermissionWorkOrderUpdate)
 	if err != nil {
 		return Note{}, false, err
 	}
