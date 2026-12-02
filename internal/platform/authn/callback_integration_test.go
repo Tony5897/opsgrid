@@ -34,7 +34,7 @@ func TestCallbackCreatesSession(t *testing.T) {
 	cookie, state := doLogin(t, h, "/dashboard")
 
 	req := httptest.NewRequest(http.MethodGet, "/auth/callback?code=authcode&state="+state, nil)
-	req.AddCookie(&http.Cookie{Name: authn.OIDCCookieName, Value: cookie})
+	req.AddCookie(&http.Cookie{Name: testCookies().OIDCName, Value: cookie})
 	rr := httptest.NewRecorder()
 	h.ServeHTTP(rr, req)
 
@@ -51,8 +51,9 @@ func TestCallbackCreatesSession(t *testing.T) {
 	if live == nil || live.Value == "" {
 		t.Fatal("missing session cookie")
 	}
-	if !live.Secure || !live.HttpOnly || live.SameSite != http.SameSiteLaxMode || live.Path != "/" {
-		t.Fatalf("cookie flags: secure=%v httpOnly=%v sameSite=%v path=%q", live.Secure, live.HttpOnly, live.SameSite, live.Path)
+	wantSecure := testCookies().Secure
+	if live.Secure != wantSecure || !live.HttpOnly || live.SameSite != http.SameSiteLaxMode || live.Path != "/" {
+		t.Fatalf("cookie flags: secure=%v want=%v httpOnly=%v sameSite=%v path=%q", live.Secure, wantSecure, live.HttpOnly, live.SameSite, live.Path)
 	}
 	sess, err := store.GetLiveSession(ctx, authn.HashSessionID(live.Value), clk.Now())
 	if err != nil {
@@ -109,8 +110,8 @@ func TestCallbackRotatesPriorSession(t *testing.T) {
 	oidcCookie, state := doLogin(t, h, "/dashboard")
 
 	req := httptest.NewRequest(http.MethodGet, "/auth/callback?code=authcode&state="+state, nil)
-	req.AddCookie(&http.Cookie{Name: authn.OIDCCookieName, Value: oidcCookie})
-	req.AddCookie(&http.Cookie{Name: authn.SessionCookieName, Value: oldRaw})
+	req.AddCookie(&http.Cookie{Name: testCookies().OIDCName, Value: oidcCookie})
+	req.AddCookie(&http.Cookie{Name: testCookies().SessionName, Value: oldRaw})
 	rr := httptest.NewRecorder()
 	h.ServeHTTP(rr, req)
 	if rr.Code != http.StatusFound {

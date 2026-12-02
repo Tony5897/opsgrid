@@ -121,16 +121,21 @@ func (rt *runtime) publicHandler() (http.Handler, error) {
 		return nil, fmt.Errorf("oidc provider: %w", err)
 	}
 	store := authn.NewStore(rt.db)
+	cookies := authn.CookiePolicyForOrigin(rt.cfg.HTTP.PublicOrigin)
+	if !cookies.Secure {
+		rt.log.Warn("session cookies without __Host-/Secure for loopback http origin", "public_origin", rt.cfg.HTTP.PublicOrigin)
+	}
 	authHandler := authn.Handler(authn.Options{
 		Provider:     provider,
 		Store:        store,
 		Sealer:       sealer,
 		Log:          rt.log,
 		PublicOrigin: rt.cfg.HTTP.PublicOrigin,
+		Cookies:      cookies,
 		AbsoluteTTL:  rt.cfg.Session.AbsoluteTTL,
 		IdleTTL:      rt.cfg.Session.IdleTTL,
 	})
-	sessionMW := authn.Middleware(store, rt.log, rt.cfg.Session.IdleTTL, nil)
+	sessionMW := authn.Middleware(store, rt.log, rt.cfg.Session.IdleTTL, nil, cookies)
 
 	apiMux := http.NewServeMux()
 	// Unknown /v1 routes answer with a problem document, never the SPA.

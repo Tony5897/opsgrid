@@ -61,6 +61,11 @@ func bytes32(b byte) []byte {
 	return k
 }
 
+// testCookies matches newTestHandler's http://localhost:5173 PublicOrigin.
+func testCookies() authn.CookiePolicy {
+	return authn.CookiePolicyForOrigin("http://localhost:5173")
+}
+
 func cookieNamed(rr *httptest.ResponseRecorder, name string) *http.Cookie {
 	for _, c := range rr.Result().Cookies() {
 		if c.Name == name {
@@ -72,9 +77,10 @@ func cookieNamed(rr *httptest.ResponseRecorder, name string) *http.Cookie {
 
 // sessionCookieLive returns the last non-cleared session cookie from the response.
 func sessionCookieLive(rr *httptest.ResponseRecorder) *http.Cookie {
+	name := testCookies().SessionName
 	var live *http.Cookie
 	for _, c := range rr.Result().Cookies() {
-		if c.Name == authn.SessionCookieName && c.Value != "" && c.MaxAge >= 0 {
+		if c.Name == name && c.Value != "" && c.MaxAge >= 0 {
 			live = c
 		}
 	}
@@ -82,8 +88,9 @@ func sessionCookieLive(rr *httptest.ResponseRecorder) *http.Cookie {
 }
 
 func oidcCookieCleared(rr *httptest.ResponseRecorder) bool {
+	name := testCookies().OIDCName
 	for _, c := range rr.Result().Cookies() {
-		if c.Name == authn.OIDCCookieName && c.MaxAge < 0 {
+		if c.Name == name && c.MaxAge < 0 {
 			return true
 		}
 	}
@@ -108,7 +115,7 @@ func doLogin(t *testing.T, h http.Handler, returnTo string) (oidcCookie, state s
 	if rr.Code != http.StatusFound {
 		t.Fatalf("login status %d body %s", rr.Code, rr.Body.String())
 	}
-	c := cookieNamed(rr, authn.OIDCCookieName)
+	c := cookieNamed(rr, testCookies().OIDCName)
 	if c == nil || c.Value == "" {
 		t.Fatal("missing oidc cookie after login")
 	}
@@ -138,6 +145,7 @@ func newTestHandler(t *testing.T, oidc *fakeOIDC, store *authn.Store, sealerKey 
 		Sealer:       sealer,
 		Log:          discardLog(),
 		PublicOrigin: "http://localhost:5173",
+		Cookies:      testCookies(),
 		AbsoluteTTL:  12 * time.Hour,
 		IdleTTL:      2 * time.Hour,
 	}

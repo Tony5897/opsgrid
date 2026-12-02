@@ -6,8 +6,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/Tony5897/opsgrid/internal/platform/authn"
 )
 
 func TestSanitizeReturnToViaLogin(t *testing.T) {
@@ -31,7 +29,7 @@ func TestSanitizeReturnToViaLogin(t *testing.T) {
 			if rr.Code != http.StatusFound {
 				t.Fatalf("status %d", rr.Code)
 			}
-			if c := cookieNamed(rr, authn.OIDCCookieName); c == nil || c.Value == "" {
+			if c := cookieNamed(rr, testCookies().OIDCName); c == nil || c.Value == "" {
 				t.Fatal("missing oidc cookie")
 			}
 			loc := rr.Header().Get("Location")
@@ -46,7 +44,7 @@ func TestLogoutClearsSessionCookie(t *testing.T) {
 	t.Parallel()
 	h := newTestHandler(t, &fakeOIDC{}, nil, 'b', nil)
 	req := httptest.NewRequest(http.MethodPost, "/auth/logout", nil)
-	req.AddCookie(&http.Cookie{Name: authn.SessionCookieName, Value: "stale"})
+	req.AddCookie(&http.Cookie{Name: testCookies().SessionName, Value: "stale"})
 	rr := httptest.NewRecorder()
 	h.ServeHTTP(rr, req)
 	if rr.Code != http.StatusFound {
@@ -54,7 +52,7 @@ func TestLogoutClearsSessionCookie(t *testing.T) {
 	}
 	cleared := false
 	for _, c := range rr.Result().Cookies() {
-		if c.Name == authn.SessionCookieName && c.MaxAge < 0 {
+		if c.Name == testCookies().SessionName && c.MaxAge < 0 {
 			cleared = true
 		}
 	}

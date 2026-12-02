@@ -98,6 +98,36 @@ func TestProductionRequiresHTTPSOrigin(t *testing.T) {
 	}
 }
 
+func TestPublicOriginHTTPOnlyOnLoopback(t *testing.T) {
+	t.Parallel()
+	cases := []struct {
+		origin string
+		ok     bool
+	}{
+		{"http://localhost:8080", true},
+		{"http://127.0.0.1:8080", true},
+		{"https://opsgrid.example", true},
+		{"http://opsgrid.example", false},
+		{"http://10.0.0.5", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.origin, func(t *testing.T) {
+			t.Parallel()
+			m := map[string]string{"PUBLIC_ORIGIN": tc.origin}
+			for k, v := range validAPI {
+				m[k] = v
+			}
+			_, err := config.LoadFrom(config.RoleAPI, env(m), noFiles)
+			if tc.ok && err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if !tc.ok && (err == nil || !strings.Contains(err.Error(), "loopback")) {
+				t.Fatalf("expected loopback error, got %v", err)
+			}
+		})
+	}
+}
+
 func TestMigrateRoleOnlyNeedsMigratorURL(t *testing.T) {
 	t.Parallel()
 	m := map[string]string{"MIGRATOR_DATABASE_URL": "postgres://opsgrid_migrator@db/opsgrid"}

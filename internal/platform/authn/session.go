@@ -8,13 +8,53 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/Tony5897/opsgrid/internal/platform/config"
 )
 
-// Cookie names use the __Host- prefix (Secure, Path=/, no Domain) per ADR-006/013/019.
+// Production (__Host-) cookie names — Secure, Path=/, no Domain (ADR-006/013/019).
 const (
 	SessionCookieName = "__Host-opsgrid_session"
 	OIDCCookieName    = "__Host-oidc"
 )
+
+const (
+	sessionCookieHTTP = "opsgrid_session"
+	oidcCookieHTTP    = "opsgrid_oidc"
+)
+
+// CookiePolicy selects session/OIDC cookie names and the Secure flag.
+type CookiePolicy struct {
+	SessionName string
+	OIDCName    string
+	Secure      bool
+}
+
+// HostSecureCookies is the production policy (__Host- + Secure).
+func HostSecureCookies() CookiePolicy {
+	return CookiePolicy{
+		SessionName: SessionCookieName,
+		OIDCName:    OIDCCookieName,
+		Secure:      true,
+	}
+}
+
+// CookiePolicyForOrigin returns HostSecureCookies unless publicOrigin is plain
+// http on a loopback host (local Compose / Vite). There it uses names without
+// the __Host- prefix and drops Secure: __Host- requires Secure, and several
+// browsers refuse Secure cookies on http://localhost, which would leave the
+// login callback without its handshake cookie. Any other origin — https, a
+// non-loopback http host, or an unparsable value — gets the production policy.
+func CookiePolicyForOrigin(publicOrigin string) CookiePolicy {
+	if !config.IsLoopbackHTTPOrigin(publicOrigin) {
+		return HostSecureCookies()
+	}
+	return CookiePolicy{
+		SessionName: sessionCookieHTTP,
+		OIDCName:    oidcCookieHTTP,
+		Secure:      false,
+	}
+}
 
 // Session is a server-side BFF session (ADR-013).
 type Session struct {
@@ -59,54 +99,65 @@ func (s Session) Alive(now time.Time) bool {
 	return now.Before(s.AbsoluteExpiresAt) && now.Before(s.IdleExpiresAt)
 }
 
-// SetSessionCookie writes the Host-prefixed session cookie.
-func SetSessionCookie(w http.ResponseWriter, raw string, maxAge time.Duration) {
-	http.SetCookie(w, &http.Cookie{
-		Name:     SessionCookieName,
+// SetSessionCookie writes the session cookie under the given policy.
+func SetSessionCookie(w http.ResponseWriter, raw string, maxAge time.Duration, policy CookiePolicy) {
+	policy = normalizeCookiePolicy(policy)
+	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure is false only for loopback http (CookiePolicyForOrigin)
+		Name:     policy.SessionName,
 		Value:    raw,
 		Path:     "/",
 		MaxAge:   int(maxAge.Seconds()),
 		HttpOnly: true,
-		Secure:   true,
+		Secure:   policy.Secure,
 		SameSite: http.SameSiteLaxMode,
 	})
 }
 
-// ClearSessionCookie expires the session cookie.
-func ClearSessionCookie(w http.ResponseWriter) {
-	http.SetCookie(w, &http.Cookie{
-		Name:     SessionCookieName,
+// ClearSessionCookie expires the session cookie under the given policy.
+func ClearSessionCookie(w http.ResponseWriter, policy CookiePolicy) {
+	policy = normalizeCookiePolicy(policy)
+	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure is false only for loopback http (CookiePolicyForOrigin)
+		Name:     policy.SessionName,
 		Value:    "",
 		Path:     "/",
 		MaxAge:   -1,
 		HttpOnly: true,
-		Secure:   true,
+		Secure:   policy.Secure,
 		SameSite: http.SameSiteLaxMode,
 	})
 }
 
 // SetOIDCCookie writes the short-lived OIDC handshake cookie.
-func SetOIDCCookie(w http.ResponseWriter, value string, maxAge time.Duration) {
-	http.SetCookie(w, &http.Cookie{
-		Name:     OIDCCookieName,
+func SetOIDCCookie(w http.ResponseWriter, value string, maxAge time.Duration, policy CookiePolicy) {
+	policy = normalizeCookiePolicy(policy)
+	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure is false only for loopback http (CookiePolicyForOrigin)
+		Name:     policy.OIDCName,
 		Value:    value,
 		Path:     "/",
 		MaxAge:   int(maxAge.Seconds()),
 		HttpOnly: true,
-		Secure:   true,
+		Secure:   policy.Secure,
 		SameSite: http.SameSiteLaxMode,
 	})
 }
 
 // ClearOIDCCookie expires the handshake cookie.
-func ClearOIDCCookie(w http.ResponseWriter) {
-	http.SetCookie(w, &http.Cookie{
-		Name:     OIDCCookieName,
+func ClearOIDCCookie(w http.ResponseWriter, policy CookiePolicy) {
+	policy = normalizeCookiePolicy(policy)
+	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure is false only for loopback http (CookiePolicyForOrigin)
+		Name:     policy.OIDCName,
 		Value:    "",
 		Path:     "/",
 		MaxAge:   -1,
 		HttpOnly: true,
-		Secure:   true,
+		Secure:   policy.Secure,
 		SameSite: http.SameSiteLaxMode,
 	})
+}
+
+func normalizeCookiePolicy(p CookiePolicy) CookiePolicy {
+	if p.SessionName == "" || p.OIDCName == "" {
+		return HostSecureCookies()
+	}
+	return p
 }

@@ -30,6 +30,7 @@ type Options struct {
 	Sealer       *Sealer
 	Log          *slog.Logger
 	PublicOrigin string // SPA origin for returnTo allowlist and post-logout redirect
+	Cookies      CookiePolicy
 	AbsoluteTTL  time.Duration
 	IdleTTL      time.Duration
 	Now          func() time.Time
@@ -46,6 +47,8 @@ func Handler(opts Options) http.Handler {
 	if opts.IdleTTL == 0 {
 		opts.IdleTTL = 2 * time.Hour
 	}
+	// Zero value → production __Host- policy, the same default Middleware uses.
+	opts.Cookies = normalizeCookiePolicy(opts.Cookies)
 	mux := http.NewServeMux()
 	h := &handlers{opts: opts}
 	mux.HandleFunc("GET /auth/login", h.login)
@@ -78,48 +81,47 @@ func (h *handlers) login(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, h.opts.Log, apperr.Wrap(err, apperr.CodeInternal, "Could not start login."))
 		return
 	}
-	SetOIDCCookie(w, sealed, oidcHandshakeTTL)
+	SetOIDCCookie(w, sealed, oidcHandshakeTTL, h.opts.Cookies)
 	// AuthCodeURL is built from configured IdP discovery endpoints, not user input.
 	http.Redirect(w, r, h.opts.Provider.AuthCodeURL(hs.State, hs.Nonce, challenge), http.StatusFound) //nolint:gosec // G710: IdP URL from config
 }
 
 func (h *handlers) callback(w http.ResponseWriter, r *http.Request) {
+	// The handshake cookie is single-use: clear it whatever the outcome.
+	c, cookieErr := r.Cookie(h.opts.Cookies.OIDCName)
+	ClearOIDCCookie(w, h.opts.Cookies)
 	if errParam := r.URL.Query().Get("error"); errParam != "" {
-		ClearOIDCCookie(w)
-		httpx.WriteError(w, r, h.opts.Log, apperr.New(apperr.CodeAuthenticationRequired,
+		h.callbackFailed(w, r, apperr.New(apperr.CodeAuthenticationRequired,
 			"Sign-in was cancelled or rejected by the identity provider."))
 		return
 	}
-	c, err := r.Cookie(OIDCCookieName)
-	if err != nil || c.Value == "" {
-		ClearOIDCCookie(w)
-		httpx.WriteError(w, r, h.opts.Log, apperr.New(apperr.CodeAuthenticationRequired, "Login session expired. Try again."))
+	if cookieErr != nil || c.Value == "" {
+		h.callbackFailed(w, r, apperr.New(apperr.CodeAuthenticationRequired, "Login session expired. Try again."))
 		return
 	}
 	hs, err := h.opts.Sealer.openHandshake(c.Value, h.opts.Now())
-	ClearOIDCCookie(w)
 	if err != nil {
-		httpx.WriteError(w, r, h.opts.Log, apperr.New(apperr.CodeAuthenticationRequired, "Login session expired. Try again."))
+		h.callbackFailed(w, r, apperr.New(apperr.CodeAuthenticationRequired, "Login session expired. Try again."))
 		return
 	}
 	gotState := r.URL.Query().Get("state")
 	if subtle.ConstantTimeCompare([]byte(gotState), []byte(hs.State)) != 1 {
-		httpx.WriteError(w, r, h.opts.Log, apperr.New(apperr.CodeAuthenticationRequired, "Invalid login state."))
+		h.callbackFailed(w, r, apperr.New(apperr.CodeAuthenticationRequired, "Invalid login state."))
 		return
 	}
 	code := r.URL.Query().Get("code")
 	if code == "" {
-		httpx.WriteError(w, r, h.opts.Log, apperr.New(apperr.CodeAuthenticationRequired, "Missing authorization code."))
+		h.callbackFailed(w, r, apperr.New(apperr.CodeAuthenticationRequired, "Missing authorization code."))
 		return
 	}
 	bundle, err := h.opts.Provider.Exchange(r.Context(), code, hs.CodeVerifier, hs.Nonce)
 	if err != nil {
 		h.opts.Log.WarnContext(r.Context(), "oidc exchange failed", slog.Any("error", err))
-		httpx.WriteError(w, r, h.opts.Log, apperr.New(apperr.CodeAuthenticationRequired, "Sign-in failed."))
+		h.callbackFailed(w, r, apperr.New(apperr.CodeAuthenticationRequired, "Sign-in failed."))
 		return
 	}
 	if bundle.RefreshToken == "" {
-		httpx.WriteError(w, r, h.opts.Log, apperr.New(apperr.CodeDependencyUnavailable, "Identity provider did not return a refresh token."))
+		h.callbackFailed(w, r, apperr.New(apperr.CodeDependencyUnavailable, "Identity provider did not return a refresh token."))
 		return
 	}
 	userID, err := h.opts.Store.UpsertUser(r.Context(), UserUpsert{
@@ -129,21 +131,21 @@ func (h *handlers) callback(w http.ResponseWriter, r *http.Request) {
 		DisplayName: bundle.DisplayName,
 	})
 	if err != nil {
-		httpx.WriteError(w, r, h.opts.Log, apperr.Wrap(err, apperr.CodeInternal, "Could not create user."))
+		h.callbackFailed(w, r, apperr.Wrap(err, apperr.CodeInternal, "Could not create user."))
 		return
 	}
 	// Rotate: delete any prior session bound to this browser cookie.
-	if prev, err := r.Cookie(SessionCookieName); err == nil && prev.Value != "" {
+	if prev, err := r.Cookie(h.opts.Cookies.SessionName); err == nil && prev.Value != "" {
 		_ = h.opts.Store.DeleteSession(r.Context(), HashSessionID(prev.Value))
 	}
 	rawID, idHash, err := NewSessionID()
 	if err != nil {
-		httpx.WriteError(w, r, h.opts.Log, apperr.Wrap(err, apperr.CodeInternal, "Could not create session."))
+		h.callbackFailed(w, r, apperr.Wrap(err, apperr.CodeInternal, "Could not create session."))
 		return
 	}
 	enc, err := h.opts.Sealer.SealBinary([]byte(bundle.RefreshToken))
 	if err != nil {
-		httpx.WriteError(w, r, h.opts.Log, apperr.Wrap(err, apperr.CodeInternal, "Could not create session."))
+		h.callbackFailed(w, r, apperr.Wrap(err, apperr.CodeInternal, "Could not create session."))
 		return
 	}
 	now := h.opts.Now()
@@ -157,22 +159,22 @@ func (h *handlers) callback(w http.ResponseWriter, r *http.Request) {
 		IP:                clientIP(r),
 		UserAgent:         truncate(r.UserAgent(), 512),
 	}); err != nil {
-		httpx.WriteError(w, r, h.opts.Log, apperr.Wrap(err, apperr.CodeInternal, "Could not create session."))
+		h.callbackFailed(w, r, apperr.Wrap(err, apperr.CodeInternal, "Could not create session."))
 		return
 	}
-	ClearSessionCookie(w)
-	SetSessionCookie(w, rawID, h.opts.AbsoluteTTL)
+	ClearSessionCookie(w, h.opts.Cookies)
+	SetSessionCookie(w, rawID, h.opts.AbsoluteTTL, h.opts.Cookies)
 	http.Redirect(w, r, sanitizeReturnTo(hs.ReturnTo, h.opts.PublicOrigin), http.StatusFound)
 }
 
 func (h *handlers) logout(w http.ResponseWriter, r *http.Request) {
 	if h.opts.Store != nil {
-		if c, err := r.Cookie(SessionCookieName); err == nil && c.Value != "" {
+		if c, err := r.Cookie(h.opts.Cookies.SessionName); err == nil && c.Value != "" {
 			_ = h.opts.Store.DeleteSession(r.Context(), HashSessionID(c.Value))
 		}
 	}
-	ClearSessionCookie(w)
-	ClearOIDCCookie(w)
+	ClearSessionCookie(w, h.opts.Cookies)
+	ClearOIDCCookie(w, h.opts.Cookies)
 	postLogout := strings.TrimRight(h.opts.PublicOrigin, "/") + "/"
 	endURL, err := h.opts.Provider.EndSessionURL(r.Context(), postLogout)
 	if err != nil {
@@ -181,6 +183,27 @@ func (h *handlers) logout(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	http.Redirect(w, r, endURL, http.StatusFound)
+}
+
+// callbackFailed answers a failed /auth/callback. Browser navigations go back
+// to the SPA with ?authError=1 (a raw problem document is a dead end for a
+// person); API clients still get application/problem+json (ADR-012).
+func (h *handlers) callbackFailed(w http.ResponseWriter, r *http.Request, err error) {
+	if !prefersHTML(r) {
+		httpx.WriteError(w, r, h.opts.Log, err)
+		return
+	}
+	p := httpx.ProblemFromError(r.Context(), err)
+	if p.Status >= http.StatusInternalServerError {
+		h.opts.Log.ErrorContext(r.Context(), "auth callback failed", slog.String("code", string(p.Code)), slog.Any("error", err))
+	} else {
+		h.opts.Log.DebugContext(r.Context(), "auth callback rejected", slog.String("code", string(p.Code)), slog.Any("error", err))
+	}
+	http.Redirect(w, r, strings.TrimRight(h.opts.PublicOrigin, "/")+"/?authError=1", http.StatusFound)
+}
+
+func prefersHTML(r *http.Request) bool {
+	return strings.Contains(r.Header.Get("Accept"), "text/html")
 }
 
 func (h *handlers) backchannel(w http.ResponseWriter, r *http.Request) {

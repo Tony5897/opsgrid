@@ -14,20 +14,21 @@ type SessionSource interface {
 	TouchSession(ctx context.Context, idHash []byte, now time.Time, idleTTL, minInterval time.Duration) error
 }
 
-// Middleware loads a live session from the __Host-opsgrid_session cookie and
-// attaches a Principal to the request context. Missing or expired cookies are
-// not errors; protected routes enforce authentication separately.
-func Middleware(store SessionSource, log *slog.Logger, idleTTL time.Duration, now func() time.Time) func(http.Handler) http.Handler {
+// Middleware loads a live session from the session cookie and attaches a
+// Principal to the request context. Missing or expired cookies are not errors;
+// protected routes enforce authentication separately.
+func Middleware(store SessionSource, log *slog.Logger, idleTTL time.Duration, now func() time.Time, cookies CookiePolicy) func(http.Handler) http.Handler {
 	if now == nil {
 		now = time.Now
 	}
 	if idleTTL == 0 {
 		idleTTL = 2 * time.Hour
 	}
+	cookies = normalizeCookiePolicy(cookies)
 	const touchMin = time.Minute
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			c, err := r.Cookie(SessionCookieName)
+			c, err := r.Cookie(cookies.SessionName)
 			if err != nil || c.Value == "" {
 				next.ServeHTTP(w, r)
 				return
@@ -37,7 +38,7 @@ func Middleware(store SessionSource, log *slog.Logger, idleTTL time.Duration, no
 			sess, err := store.GetLiveSession(r.Context(), hash, t)
 			if err != nil {
 				if errors.Is(err, ErrSessionNotFound) {
-					ClearSessionCookie(w)
+					ClearSessionCookie(w, cookies)
 				} else {
 					// Do not clear the cookie on transient DB errors — that would
 					// force a re-login for an infrastructure blip.

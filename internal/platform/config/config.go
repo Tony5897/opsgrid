@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/url"
 	"os"
 	"strconv"
@@ -227,8 +228,15 @@ func (c *Config) validate(role Role, r *reader) {
 
 	if role == RoleAPI {
 		requireURL(r, "PUBLIC_ORIGIN", c.HTTP.PublicOrigin, "http", "https")
-		if c.Env == EnvProduction && strings.HasPrefix(c.HTTP.PublicOrigin, "http://") {
-			r.fail("PUBLIC_ORIGIN must use https in production")
+		// Plain http is only acceptable on this machine: session cookies drop
+		// their __Host-/Secure protections for it (authn.CookiePolicyForOrigin).
+		if u, err := url.Parse(c.HTTP.PublicOrigin); err == nil && u.Scheme == "http" {
+			switch {
+			case c.Env == EnvProduction:
+				r.fail("PUBLIC_ORIGIN must use https in production")
+			case !IsLoopbackHTTPOrigin(c.HTTP.PublicOrigin):
+				r.fail("PUBLIC_ORIGIN must use https unless it is a loopback address (localhost, 127.0.0.1, ::1)")
+			}
 		}
 		requireURL(r, "OIDC_ISSUER_URL", c.OIDC.IssuerURL, "http", "https")
 		requireURL(r, "OIDC_PROVIDER_URL", c.OIDC.ProviderURL, "http", "https")
@@ -277,6 +285,22 @@ func requireURL(r *reader, name, value string, schemes ...string) {
 		}
 	}
 	r.fail("%s must use scheme %s", name, strings.Join(schemes, " or "))
+}
+
+// IsLoopbackHTTPOrigin reports whether origin is plain http on a loopback
+// host (localhost, *.localhost, 127.0.0.0/8, ::1) — the only case where
+// OpsGrid relaxes cookie protections for local development.
+func IsLoopbackHTTPOrigin(origin string) bool {
+	u, err := url.Parse(origin)
+	if err != nil || u.Scheme != "http" {
+		return false
+	}
+	host := strings.ToLower(u.Hostname())
+	if host == "localhost" || strings.HasSuffix(host, ".localhost") {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
 }
 
 // IsProduction reports whether the process runs in production.
