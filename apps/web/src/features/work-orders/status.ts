@@ -1,3 +1,4 @@
+import type { WorkOrderPriority, WorkOrderStatus } from "@opsgrid/api-client";
 import {
   CalendarCheckIcon,
   CircleCheckIcon,
@@ -10,10 +11,13 @@ import {
 } from "lucide-react";
 
 /**
- * Work-order lifecycle vocabulary (IMPLEMENTATION_PLAN §4.5). The server owns
- * transitions; the UI only renders states and offers commands the server
- * advertises. These literals will be replaced by generated OpenAPI types.
+ * Work-order lifecycle vocabulary. The server owns transitions; the UI only
+ * renders states and offers the commands the server advertises. The types
+ * come from the OpenAPI contract; the arrays below must list every member.
  */
+export type { WorkOrderStatus };
+export type Priority = WorkOrderPriority;
+
 export const WORK_ORDER_STATUSES = [
   "draft",
   "scheduled",
@@ -22,11 +26,14 @@ export const WORK_ORDER_STATUSES = [
   "blocked",
   "completed",
   "cancelled",
-] as const;
-export type WorkOrderStatus = (typeof WORK_ORDER_STATUSES)[number];
+] as const satisfies readonly WorkOrderStatus[];
 
-export const PRIORITIES = ["low", "normal", "high", "urgent"] as const;
-export type Priority = (typeof PRIORITIES)[number];
+export const PRIORITIES = [
+  "low",
+  "normal",
+  "high",
+  "urgent",
+] as const satisfies readonly Priority[];
 
 interface StatusMeta {
   label: string;

@@ -22,7 +22,7 @@ import { Route as OOrgSlugScheduleRouteImport } from './routes/o/$orgSlug/schedu
 import { Route as OOrgSlugSettingsRouteImport } from './routes/o/$orgSlug/settings'
 import { Route as OOrgSlugSitesRouteImport } from './routes/o/$orgSlug/sites'
 import { Route as OOrgSlugTeamRouteImport } from './routes/o/$orgSlug/team'
-import { Route as OOrgSlugWorkOrdersRouteImport } from './routes/o/$orgSlug/work-orders'
+import { Route as OOrgSlugWorkOrdersIndexRouteImport } from './routes/o/$orgSlug/work-orders.index'
 import { Route as OOrgSlugWorkOrdersWorkOrderIdRouteImport } from './routes/o/$orgSlug/work-orders.$workOrderId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -90,16 +90,16 @@ const OOrgSlugTeamRoute = OOrgSlugTeamRouteImport.update({
   path: '/team',
   getParentRoute: () => OOrgSlugRouteRoute,
 } as any)
-const OOrgSlugWorkOrdersRoute = OOrgSlugWorkOrdersRouteImport.update({
-  id: '/work-orders',
-  path: '/work-orders',
+const OOrgSlugWorkOrdersIndexRoute = OOrgSlugWorkOrdersIndexRouteImport.update({
+  id: '/work-orders/',
+  path: '/work-orders/',
   getParentRoute: () => OOrgSlugRouteRoute,
 } as any)
 const OOrgSlugWorkOrdersWorkOrderIdRoute =
   OOrgSlugWorkOrdersWorkOrderIdRouteImport.update({
-    id: '/$workOrderId',
-    path: '/$workOrderId',
-    getParentRoute: () => OOrgSlugWorkOrdersRoute,
+    id: '/work-orders/$workOrderId',
+    path: '/work-orders/$workOrderId',
+    getParentRoute: () => OOrgSlugRouteRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -115,9 +115,9 @@ export interface FileRoutesByFullPath {
   '/o/$orgSlug/settings': typeof OOrgSlugSettingsRoute
   '/o/$orgSlug/sites': typeof OOrgSlugSitesRoute
   '/o/$orgSlug/team': typeof OOrgSlugTeamRoute
-  '/o/$orgSlug/work-orders': typeof OOrgSlugWorkOrdersRouteWithChildren
   '/o/$orgSlug/': typeof OOrgSlugIndexRoute
   '/o/$orgSlug/work-orders/$workOrderId': typeof OOrgSlugWorkOrdersWorkOrderIdRoute
+  '/o/$orgSlug/work-orders/': typeof OOrgSlugWorkOrdersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -131,9 +131,9 @@ export interface FileRoutesByTo {
   '/o/$orgSlug/settings': typeof OOrgSlugSettingsRoute
   '/o/$orgSlug/sites': typeof OOrgSlugSitesRoute
   '/o/$orgSlug/team': typeof OOrgSlugTeamRoute
-  '/o/$orgSlug/work-orders': typeof OOrgSlugWorkOrdersRouteWithChildren
   '/o/$orgSlug': typeof OOrgSlugIndexRoute
   '/o/$orgSlug/work-orders/$workOrderId': typeof OOrgSlugWorkOrdersWorkOrderIdRoute
+  '/o/$orgSlug/work-orders': typeof OOrgSlugWorkOrdersIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -149,9 +149,9 @@ export interface FileRoutesById {
   '/o/$orgSlug/settings': typeof OOrgSlugSettingsRoute
   '/o/$orgSlug/sites': typeof OOrgSlugSitesRoute
   '/o/$orgSlug/team': typeof OOrgSlugTeamRoute
-  '/o/$orgSlug/work-orders': typeof OOrgSlugWorkOrdersRouteWithChildren
   '/o/$orgSlug/': typeof OOrgSlugIndexRoute
   '/o/$orgSlug/work-orders/$workOrderId': typeof OOrgSlugWorkOrdersWorkOrderIdRoute
+  '/o/$orgSlug/work-orders/': typeof OOrgSlugWorkOrdersIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -168,9 +168,9 @@ export interface FileRouteTypes {
     | '/o/$orgSlug/settings'
     | '/o/$orgSlug/sites'
     | '/o/$orgSlug/team'
-    | '/o/$orgSlug/work-orders'
     | '/o/$orgSlug/'
     | '/o/$orgSlug/work-orders/$workOrderId'
+    | '/o/$orgSlug/work-orders/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -184,9 +184,9 @@ export interface FileRouteTypes {
     | '/o/$orgSlug/settings'
     | '/o/$orgSlug/sites'
     | '/o/$orgSlug/team'
-    | '/o/$orgSlug/work-orders'
     | '/o/$orgSlug'
     | '/o/$orgSlug/work-orders/$workOrderId'
+    | '/o/$orgSlug/work-orders'
   id:
     | '__root__'
     | '/'
@@ -201,9 +201,9 @@ export interface FileRouteTypes {
     | '/o/$orgSlug/settings'
     | '/o/$orgSlug/sites'
     | '/o/$orgSlug/team'
-    | '/o/$orgSlug/work-orders'
     | '/o/$orgSlug/'
     | '/o/$orgSlug/work-orders/$workOrderId'
+    | '/o/$orgSlug/work-orders/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -304,33 +304,22 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OOrgSlugTeamRouteImport
       parentRoute: typeof OOrgSlugRouteRoute
     }
-    '/o/$orgSlug/work-orders': {
-      id: '/o/$orgSlug/work-orders'
+    '/o/$orgSlug/work-orders/': {
+      id: '/o/$orgSlug/work-orders/'
       path: '/work-orders'
-      fullPath: '/o/$orgSlug/work-orders'
-      preLoaderRoute: typeof OOrgSlugWorkOrdersRouteImport
+      fullPath: '/o/$orgSlug/work-orders/'
+      preLoaderRoute: typeof OOrgSlugWorkOrdersIndexRouteImport
       parentRoute: typeof OOrgSlugRouteRoute
     }
     '/o/$orgSlug/work-orders/$workOrderId': {
       id: '/o/$orgSlug/work-orders/$workOrderId'
-      path: '/$workOrderId'
+      path: '/work-orders/$workOrderId'
       fullPath: '/o/$orgSlug/work-orders/$workOrderId'
       preLoaderRoute: typeof OOrgSlugWorkOrdersWorkOrderIdRouteImport
-      parentRoute: typeof OOrgSlugWorkOrdersRoute
+      parentRoute: typeof OOrgSlugRouteRoute
     }
   }
 }
-
-interface OOrgSlugWorkOrdersRouteChildren {
-  OOrgSlugWorkOrdersWorkOrderIdRoute: typeof OOrgSlugWorkOrdersWorkOrderIdRoute
-}
-
-const OOrgSlugWorkOrdersRouteChildren: OOrgSlugWorkOrdersRouteChildren = {
-  OOrgSlugWorkOrdersWorkOrderIdRoute: OOrgSlugWorkOrdersWorkOrderIdRoute,
-}
-
-const OOrgSlugWorkOrdersRouteWithChildren =
-  OOrgSlugWorkOrdersRoute._addFileChildren(OOrgSlugWorkOrdersRouteChildren)
 
 interface OOrgSlugRouteRouteChildren {
   OOrgSlugAssetsRoute: typeof OOrgSlugAssetsRoute
@@ -343,8 +332,9 @@ interface OOrgSlugRouteRouteChildren {
   OOrgSlugSettingsRoute: typeof OOrgSlugSettingsRoute
   OOrgSlugSitesRoute: typeof OOrgSlugSitesRoute
   OOrgSlugTeamRoute: typeof OOrgSlugTeamRoute
-  OOrgSlugWorkOrdersRoute: typeof OOrgSlugWorkOrdersRouteWithChildren
   OOrgSlugIndexRoute: typeof OOrgSlugIndexRoute
+  OOrgSlugWorkOrdersWorkOrderIdRoute: typeof OOrgSlugWorkOrdersWorkOrderIdRoute
+  OOrgSlugWorkOrdersIndexRoute: typeof OOrgSlugWorkOrdersIndexRoute
 }
 
 const OOrgSlugRouteRouteChildren: OOrgSlugRouteRouteChildren = {
@@ -358,8 +348,9 @@ const OOrgSlugRouteRouteChildren: OOrgSlugRouteRouteChildren = {
   OOrgSlugSettingsRoute: OOrgSlugSettingsRoute,
   OOrgSlugSitesRoute: OOrgSlugSitesRoute,
   OOrgSlugTeamRoute: OOrgSlugTeamRoute,
-  OOrgSlugWorkOrdersRoute: OOrgSlugWorkOrdersRouteWithChildren,
   OOrgSlugIndexRoute: OOrgSlugIndexRoute,
+  OOrgSlugWorkOrdersWorkOrderIdRoute: OOrgSlugWorkOrdersWorkOrderIdRoute,
+  OOrgSlugWorkOrdersIndexRoute: OOrgSlugWorkOrdersIndexRoute,
 }
 
 const OOrgSlugRouteRouteWithChildren = OOrgSlugRouteRoute._addFileChildren(

@@ -41,7 +41,12 @@ export function AppShell({
           <div className="mx-auto w-full max-w-7xl">{children}</div>
         </main>
       </div>
-      <CommandPalette orgSlug={orgSlug} open={paletteOpen} onOpenChange={setPaletteOpen} />
+      <CommandPalette
+        orgSlug={orgSlug}
+        permissions={membership.permissions}
+        open={paletteOpen}
+        onOpenChange={setPaletteOpen}
+      />
     </div>
   );
 }

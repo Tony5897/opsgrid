@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { BoxIcon } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
+import { QueryFeedback } from "@/components/query-feedback";
 import { assetsQueryOptions } from "@/features/org/api";
 
 export const Route = createFileRoute("/o/$orgSlug/assets")({
@@ -16,12 +17,7 @@ function AssetsPage() {
   return (
     <div>
       <PageHeader title="Assets" description="Equipment installed at customer sites." />
-      {query.isLoading && <p className="text-sm text-text-secondary">Loading…</p>}
-      {query.isError && (
-        <p className="text-sm text-danger" role="alert">
-          Could not load assets.
-        </p>
-      )}
+      <QueryFeedback query={query} noun="assets" />
       {query.data && query.data.items.length === 0 && (
         <EmptyState
           icon={BoxIcon}

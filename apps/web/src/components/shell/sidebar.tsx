@@ -46,6 +46,18 @@ export function SidebarNav({ orgSlug, collapsed, permissions = [], onNavigate }:
                 >
                   <Icon aria-hidden className="size-[18px] shrink-0" />
                   <span className={cn("truncate", collapsed && "sr-only")}>{item.label}</span>
+                  {item.comingSoon && (
+                    // Decorative: the page itself says "Coming soon".
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "ml-auto rounded-sm border border-border px-1.5 py-px text-[10px] font-medium tracking-wide text-text-secondary uppercase",
+                        collapsed && "sr-only",
+                      )}
+                    >
+                      Soon
+                    </span>
+                  )}
                 </Link>
               );
               return (
@@ -69,14 +81,18 @@ export function SidebarNav({ orgSlug, collapsed, permissions = [], onNavigate }:
 
 export function Brand({ collapsed }: { collapsed: boolean }) {
   return (
-    <div
-      className={cn("flex h-topbar items-center gap-2.5 px-4", collapsed && "justify-center px-0")}
+    <Link
+      to="/"
+      className={cn(
+        "flex h-topbar items-center gap-2.5 px-4 text-text-primary",
+        collapsed && "justify-center px-0",
+      )}
     >
       <img src="/favicon.svg" alt="" className="size-7" />
       <span className={cn("text-md font-semibold tracking-tight", collapsed && "sr-only")}>
         OpsGrid
       </span>
-    </div>
+    </Link>
   );
 }
 

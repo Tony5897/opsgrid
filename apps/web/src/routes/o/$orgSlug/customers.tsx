@@ -4,6 +4,7 @@ import { Building2Icon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
+import { QueryFeedback } from "@/components/query-feedback";
 import { Button } from "@/components/ui/button";
 import { can, createCustomer, customersQueryOptions, orgKeys } from "@/features/org/api";
 
@@ -35,7 +36,7 @@ function CustomersPage() {
         title="Customers"
         description="Companies you serve and their contacts."
         actions={
-          canCreate ? (
+          canCreate && !open ? (
             <Button variant="primary" size="sm" onClick={() => setOpen(true)}>
               <PlusIcon aria-hidden />
               New customer
@@ -56,6 +57,8 @@ function CustomersPage() {
             <label className="min-w-56 flex-1 space-y-1 text-sm">
               <span className="text-text-secondary">Name</span>
               <input
+                // biome-ignore lint/a11y/noAutofocus: the user just asked to create one
+                autoFocus
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 className="h-9 w-full rounded-md border border-border bg-canvas px-3 text-text-primary outline-none focus:border-accent"
@@ -65,24 +68,27 @@ function CustomersPage() {
             <Button type="submit" variant="primary" size="sm" disabled={create.isPending}>
               Create
             </Button>
-            <Button type="button" size="sm" onClick={() => setOpen(false)}>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                setName("");
+                create.reset();
+                setOpen(false);
+              }}
+            >
               Cancel
             </Button>
             {create.isError && (
               <p className="w-full text-sm text-danger" role="alert">
-                Could not create customer. Try again.
+                We couldn't create the customer. Try again.
               </p>
             )}
           </form>
         </div>
       )}
 
-      {query.isLoading && <p className="text-sm text-text-secondary">Loading…</p>}
-      {query.isError && (
-        <p className="text-sm text-danger" role="alert">
-          Could not load customers.
-        </p>
-      )}
+      <QueryFeedback query={query} noun="customers" />
       {query.data && query.data.items.length === 0 && (
         <EmptyState
           icon={Building2Icon}

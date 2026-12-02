@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { MapPinIcon } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
+import { QueryFeedback } from "@/components/query-feedback";
 import { sitesQueryOptions } from "@/features/org/api";
 
 export const Route = createFileRoute("/o/$orgSlug/sites")({
@@ -16,12 +17,7 @@ function SitesPage() {
   return (
     <div>
       <PageHeader title="Sites" description="Physical customer locations and timezones." />
-      {query.isLoading && <p className="text-sm text-text-secondary">Loading…</p>}
-      {query.isError && (
-        <p className="text-sm text-danger" role="alert">
-          Could not load sites.
-        </p>
-      )}
+      <QueryFeedback query={query} noun="sites" />
       {query.data && query.data.items.length === 0 && (
         <EmptyState
           icon={MapPinIcon}

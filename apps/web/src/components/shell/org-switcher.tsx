@@ -28,9 +28,13 @@ export function OrgSwitcher({
     if (slug === orgSlug) return;
     // Drop org-scoped caches so the next org does not see stale data.
     await queryClient.cancelQueries();
-    queryClient.removeQueries({
-      predicate: (q) => q.queryKey.some((k) => k === orgSlug || k === `org:${orgSlug}`),
-    });
+    // Org-scoped keys are ["org", organizationId, ...] (features/org/api.ts).
+    const leaving = memberships.find((m) => m.slug === orgSlug)?.organizationId;
+    if (leaving) {
+      queryClient.removeQueries({
+        predicate: (q) => q.queryKey[0] === "org" && q.queryKey[1] === leaving,
+      });
+    }
     void navigate({ to: "/o/$orgSlug", params: { orgSlug: slug } });
   }
 

@@ -25,6 +25,7 @@ export type {
   WorkOrder,
   WorkOrderCommand,
   WorkOrderList,
+  WorkOrderPriority,
   WorkOrderStatus,
 } from "./gen/types.gen.ts";
 export type { FieldError, Problem, ProblemCode } from "./problem.ts";

@@ -33,9 +33,9 @@ export interface NavItem {
   to: NavPath;
   label: string;
   icon: LucideIcon;
-  /** Gate that delivers this area (shown on placeholders until then). */
-  gate: string;
   summary: string;
+  /** Not built yet: the route renders a "Coming soon" page. */
+  comingSoon?: boolean;
   /** When set, hide unless the current membership includes this permission. */
   permission?: string;
 }
@@ -53,30 +53,31 @@ export const NAV: NavSection[] = [
         to: "/o/$orgSlug",
         label: "Overview",
         icon: LayoutDashboardIcon,
-        gate: "G2",
-        summary: "Today's workload, backlog and technician utilization at a glance.",
+        summary: "Recent work and activity for this organization.",
       },
       {
         to: "/o/$orgSlug/dispatch",
         label: "Dispatch",
         icon: RadioTowerIcon,
-        gate: "G3",
         summary:
           "Live board: drag unassigned work onto technician lanes, with database-enforced conflict prevention.",
+        comingSoon: true,
+        permission: "schedule.read",
       },
       {
         to: "/o/$orgSlug/schedule",
         label: "Schedule",
         icon: CalendarRangeIcon,
-        gate: "G3",
         summary: "Week view of every technician's assignments in each location's timezone.",
+        comingSoon: true,
+        permission: "schedule.read",
       },
       {
         to: "/o/$orgSlug/work-orders",
         label: "Work orders",
         icon: ClipboardListIcon,
-        gate: "G2",
-        summary: "Filterable, URL-addressable list of all work with saved views.",
+        summary: "Every job across customers and sites, with its lifecycle status.",
+        permission: "work_order.read",
       },
     ],
   },
@@ -87,22 +88,22 @@ export const NAV: NavSection[] = [
         to: "/o/$orgSlug/customers",
         label: "Customers",
         icon: Building2Icon,
-        gate: "G2",
         summary: "Customer companies and their contacts.",
+        permission: "customer.read",
       },
       {
         to: "/o/$orgSlug/sites",
         label: "Sites",
         icon: MapPinIcon,
-        gate: "G2",
         summary: "Physical customer locations, each with its own timezone.",
+        permission: "customer.read",
       },
       {
         to: "/o/$orgSlug/assets",
         label: "Assets",
         icon: BoxIcon,
-        gate: "G2",
-        summary: "Equipment installed at sites, with full service history.",
+        summary: "Equipment installed at customer sites.",
+        permission: "asset.read",
       },
     ],
   },
@@ -113,16 +114,17 @@ export const NAV: NavSection[] = [
         to: "/o/$orgSlug/reports",
         label: "Reports",
         icon: FileBarChartIcon,
-        gate: "G7",
         summary: "Asynchronous CSV and PDF exports delivered when ready.",
+        comingSoon: true,
+        permission: "report.read",
       },
       {
         to: "/o/$orgSlug/audit",
         label: "Audit log",
         icon: ScrollTextIcon,
-        gate: "G2",
         summary:
           "Append-only record of every sensitive change: who, what, when and the request that did it.",
+        permission: "audit.read",
       },
     ],
   },
@@ -133,23 +135,25 @@ export const NAV: NavSection[] = [
         to: "/o/$orgSlug/team",
         label: "Team",
         icon: UsersIcon,
-        gate: "G1",
         summary: "Members, roles and the permission matrix.",
+        comingSoon: true,
+        permission: "member.read",
       },
       {
         to: "/o/$orgSlug/settings",
         label: "Settings",
         icon: SettingsIcon,
-        gate: "G1",
         summary: "Organization profile, locations and preferences.",
+        comingSoon: true,
+        permission: "organization.read",
       },
       {
         to: "/o/$orgSlug/platform",
         label: "Platform health",
         icon: ActivityIcon,
-        gate: "G6",
         summary: "Queues, outbox lag, dead letters and realtime connections.",
         permission: "platform.operate",
+        comingSoon: true,
       },
     ],
   },

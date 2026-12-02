@@ -6,12 +6,12 @@ export type ConnectionState = "connected" | "reconnecting" | "offline";
 const META: Record<ConnectionState, { label: string; detail: string; color: string }> = {
   connected: {
     label: "Online",
-    detail: "Changes from your team appear automatically.",
+    detail: "Connected. Data refreshes when you come back to this tab.",
     color: "bg-live-connected",
   },
   reconnecting: {
     label: "Reconnecting…",
-    detail: "Live updates paused; data will refresh when the connection returns.",
+    detail: "Connection interrupted; data will refresh when it returns.",
     color: "bg-live-reconnecting",
   },
   offline: {

@@ -2,8 +2,8 @@ import { setRedirectOnAuthRequired } from "@opsgrid/api-client";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import axe from "axe-core";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { page } from "vitest/browser";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { page, userEvent } from "vitest/browser";
 import { render } from "vitest-browser-react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { meKeys } from "@/features/auth/me";
@@ -55,11 +55,23 @@ async function renderAt(path: string) {
   return { screen, router };
 }
 
+// Shell tests never talk to a real API: tenant lists come back empty.
+function emptyListResponse(): Response {
+  return new Response(JSON.stringify({ items: [] }), {
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
 beforeEach(() => {
   setRedirectOnAuthRequired(false);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => emptyListResponse()),
+  );
 });
 
 afterEach(async () => {
+  vi.unstubAllGlobals();
   setRedirectOnAuthRequired(true);
   await page.viewport(1280, 800);
 });
@@ -112,6 +124,34 @@ describe("application shell", () => {
     expect(
       screen.getByRole("navigation", { name: "Primary" }).elements()[0]?.textContent ?? "",
     ).not.toMatch(/Platform health/);
+  });
+
+  it("only lists areas the caller's role can open", async () => {
+    const { screen } = await renderAt("/o/cascade-facilities/dispatch");
+    const nav = screen.getByRole("navigation", { name: "Primary" });
+    await expect.element(nav.getByRole("link", { name: "Work orders" })).toBeVisible();
+    const text = nav.elements()[0]?.textContent ?? "";
+    // Dispatchers have no audit.read, member.read or organization.read.
+    expect(text).not.toMatch(/Audit log/);
+    expect(text).not.toMatch(/Team/);
+    expect(text).not.toMatch(/Settings/);
+  });
+
+  it("opens the page jumper with Ctrl+K and navigates with the keyboard", async () => {
+    const { screen } = await renderAt("/o/cascade-facilities/dispatch");
+    await expect.element(screen.getByRole("heading", { level: 1, name: "Dispatch" })).toBeVisible();
+    await userEvent.keyboard("{Control>}k{/Control}");
+    const input = screen.getByRole("combobox", { name: "Go to a page" });
+    await expect.element(input).toHaveFocus();
+    // "customers" also appears in the Work orders description; the title match wins.
+    await userEvent.keyboard("customers");
+    await expect
+      .element(screen.getByRole("option", { name: "Customers" }))
+      .toHaveAttribute("aria-selected", "true");
+    await userEvent.keyboard("{Enter}");
+    await expect
+      .element(screen.getByRole("heading", { level: 1, name: "Customers" }))
+      .toBeVisible();
   });
 
   it("has no detectable accessibility violations (axe, WCAG 2.2 AA)", async () => {
