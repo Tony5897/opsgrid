@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# One image, four binaries (api, worker, relay, migrate) + healthcheck.
+# One image, six binaries (api, worker, relay, migrate, seed, healthcheck).
 # Compose and deployments select the binary with `command`.
 
 ARG GO_VERSION=1.27.4

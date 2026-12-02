@@ -12,7 +12,10 @@ permissions: read-all
 jobs:
   analysis:
     runs-on: ubuntu-24.04
+    # Job-level permissions replace the workflow default, so list reads too.
     permissions:
+      actions: read
+      contents: read
       security-events: write
       id-token: write
     steps:

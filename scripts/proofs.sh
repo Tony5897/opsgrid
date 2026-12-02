@@ -5,7 +5,7 @@
 set -uo pipefail
 
 cd "$(dirname "$0")/.."
-export GOTOOLCHAIN=go1.27.1
+export GOTOOLCHAIN=go1.27.4
 report=docs/evidence/proofs-report.md
 tmp=$(mktemp)
 commit=$(git rev-parse --short HEAD 2>/dev/null || echo unknown)
