@@ -46,6 +46,10 @@ setup: ## Install toolchain (mise), JS deps and browsers
 # separately because `up --wait` treats any exited container as a failure.
 CORE_SERVICES := postgres redis keycloak storage mailpit api worker relay
 
+.PHONY: health
+health: ## Full local health gate (OIDC dana login + /v1/me + tenant read)
+	@./scripts/health-audit.sh
+
 .PHONY: dev
 dev: ## Build and start the core stack (API serves the SPA on :8080)
 	$(COMPOSE) up -d --build --wait $(CORE_SERVICES)
@@ -55,7 +59,7 @@ dev: ## Build and start the core stack (API serves the SPA on :8080)
 	@echo "  Web (HMR)    make web-dev  → http://localhost:5173"
 	@echo "  Keycloak     http://localhost:8180  (admin / see .env.example)"
 	@echo "  Mailpit      http://localhost:8025"
-	@echo "  Health       http://localhost:9090/readyz"
+	@echo "  Health       make health   (or http://localhost:9090/readyz)"
 
 .PHONY: dev-obs
 dev-obs: ## Start the stack with telemetry export + Grafana/Prometheus/Tempo/Loki

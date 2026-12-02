@@ -46,6 +46,7 @@ x-app: &app
 services:
   postgres:
     image: postgres:18.6
+    restart: unless-stopped
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-opsgrid-dev-superuser}
       OPSGRID_MIGRATOR_PASSWORD: ${OPSGRID_MIGRATOR_PASSWORD:-opsgrid-dev-migrator}
@@ -81,6 +82,7 @@ services:
 
   redis:
     image: redis:8.10.0-alpine
+    restart: unless-stopped
     # AOF persistence: streams must survive a Redis restart (ADR-008).
     command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
     volumes: [redisdata:/data]
@@ -93,6 +95,7 @@ services:
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.7.5
+    restart: unless-stopped
     command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-admin}
@@ -192,6 +195,7 @@ services:
   # Local S3-compatible object storage (ADR-017). R2 in the public demo.
   storage:
     image: dxflrs/garage:v2.4.1
+    restart: unless-stopped
     environment:
       GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN:-opsgrid-dev-garage-admin}
     volumes:
@@ -214,6 +218,7 @@ services:
 
   mailpit:
     image: axllent/mailpit:v1.31.3
+    restart: unless-stopped
     ports: ["127.0.0.1:8025:8025", "127.0.0.1:1025:1025"]
 
   # ---- observability profile ----------------------------------------------------
