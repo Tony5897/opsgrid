@@ -40,6 +40,14 @@ run "Tenant tables have RLS enabled+forced; org-leading uniques" "Runtime role h
   go_proof 'TestSchemaTenantTablesHaveRLS$' ./internal/platform/database/
 run "Cross-tenant org probe 404; removed member denied next request" "Tenant confidentiality" \
   go_proof 'TestGetOrganizationMembershipGate$' ./internal/tenancy/
+run "Tenant routes resolve membership after routing; non-member → 404" "Tenant confidentiality" \
+  go test -count=1 -run 'TestTenantRoute|TestNonTenantRouteSkipsMembership$' ./internal/api/
+run "Domain services reject a principal from another org" "Tenant confidentiality" \
+  go test -count=1 -run 'TestPrincipalForOrg$' ./internal/tenancy/
+run "Composite tenant FKs reject cross-org references" "Tenant relational integrity" \
+  go_proof 'TestG2CrossOrgCompositeFKs$' ./internal/platform/database/
+run "Work-order state machine: exhaustive table + random sequences" "State-machine correctness" \
+  go test -count=1 -run 'TestTransitionExhaustive$|TestTerminalStayTerminal$|TestPropertyRandomSequences$' ./internal/workorders/
 run "GET /v1/me anonymous → 401 (RequireAuth)" "BFF session authn" \
   go test -count=1 -run 'TestRequireAuthRejectsAnonymousMe$' ./internal/platform/authn/
 run "GET /v1/me returns only own memberships + permissions" "Authorization" \
