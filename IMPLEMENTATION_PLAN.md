@@ -20,7 +20,7 @@ Commit the planning artifacts before any code, so that the repo itself carries t
 - `docs/architecture/overview.md`: the architecture overview (guarantees, threat/failure matrices, demo script) that this plan references as "the overview"
 - `docs/adr/000-template.md` (MADR 4 format) and ADRs 001–022 (§1 and §2), each 1 page: Context / Decision / Consequences / Revisit-if
 - `docs/evidence/ledger.md`: the overview's Definition-of-Done matrix with one empty "Evidence link" column per property. It is filled gate by gate.
-- `docs/CONTRIBUTING.md`: engineering conventions (layering rules, "no handler logic", "every mutation = command spine", test commands, never weaken RLS/constraints to make a test pass), written as ordinary project conventions
+- `docs/CONTRIBUTING.md`: engineering conventions (layering rules, "no handler logic", "every mutation = command spine", test commands, never weaken RLS/constraints to make a test pass)
 - `README.md` stub using the narrative structure from the overview (no badge wall)
 - `git init`, `main` protected, Conventional Commits, PR template with an **Evidence checklist** (tests added, ledger updated, ADR if decision, screenshots for UI)
 
@@ -449,5 +449,5 @@ WP: polished demo seed (realistic names, history, photos), README in the overvie
 ## 13. Working agreements
 
 - **Definition of Done (per PR):** typed contract updated (if API), tests at the right layer, no new lint suppressions without justification, ledger/ADR updated when relevant, UI PRs include Storybook stories + light/dark screenshots, migrations pass squawk + snapshot upgrade.
-- **Never do this to get green:** disable RLS, give the runtime role ownership/BYPASSRLS, drop a constraint, skip `If-Match`/`Idempotency-Key`, or swallow errors. Each of these is a CI-detectable violation via the schema test, the contract, or lint.
+- **Never do this to get green:** disable RLS, give the runtime role ownership/BYPASSRLS, drop a constraint, skip `If-Match`/`Idempotency-Key`, or swallow errors. The schema tests catch RLS/ownership/`BYPASSRLS` changes and `nolintlint` catches unexplained suppressions; the rest is caught in review until the Gate 4 concurrency and retry proofs land.
 - **Commit style:** Conventional Commits, scoped by module (`feat(scheduling): ...`). Squash-merge. A gate tag on close (`gate-3-scheduling`).

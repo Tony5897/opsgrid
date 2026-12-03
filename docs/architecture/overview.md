@@ -22,7 +22,7 @@ The build plan is in [`IMPLEMENTATION_PLAN.md`](../../IMPLEMENTATION_PLAN.md). D
 8. Can a failed request be traced from the browser through SQL and through an asynchronous worker?
 9. Can a developer clone the repository and reproduce the system?
 
-Each answer is to be backed by an automated test, a database invariant, a trace or a document, delivered at the gate that owns it. Questions 1, 7 (in part) and 9 are answered today; the links, and what is still open, are tracked in [`docs/evidence/ledger.md`](../evidence/ledger.md).
+Each answer is to be backed by an automated test, a database invariant, a trace or a document, delivered at the gate that owns it. Question 9 is answered today, and questions 1 and 7 in part; the links, and what is still open, are tracked in [`docs/evidence/ledger.md`](../evidence/ledger.md).
 
 ## 2. System shape
 
@@ -107,7 +107,7 @@ The initial design is below. The implemented map lives in [`internal/platform/au
 | technician | customer.read_assigned, asset.read_assigned, work_order.read_assigned/start_assigned/complete_assigned/note_assigned, attachment.upload_assigned |
 | viewer | customer.read, asset.read, work_order.read, schedule.read |
 
-Authorization goes through one `Authorizer.Can(ctx, principal, permission, resource)` interface. Role names are never compared in business code.
+Authorization goes through one method, `Authorizer.Can(ctx, principal, permission, resource)`. Role names are never compared in business code.
 
 ## 7. Abuse cases (each must have a passing test)
 

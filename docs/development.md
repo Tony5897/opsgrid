@@ -32,7 +32,7 @@ make dev       # builds the image and starts the core stack; waits until healthy
 
 Then open **http://localhost:8080**.
 
-`make dev` builds one container image containing all Go binaries plus the compiled web app, then starts the core services in dependency order. The order is: PostgreSQL → role bootstrap → migrations → demo seed; Keycloak healthy → API/worker/relay; Garage → bucket provisioning. It returns only when every health check passes. `make health` then proves the whole path a person takes: a real OIDC login as `dana`, `/v1/me`, and a tenant-scoped read.
+`make dev` builds one container image containing all Go binaries plus the compiled web app, then starts the core services in dependency order. The order is: PostgreSQL → role bootstrap → migrations → demo seed; the API waits for Keycloak, the migrations and the seed; the worker and relay wait for PostgreSQL, Redis and the migrations; Garage → bucket provisioning. It returns only when every health check passes. `make health` then proves the whole path a person takes: a real OIDC login as `dana`, `/v1/me`, and a tenant-scoped read.
 
 ## 3. What runs where
 
@@ -55,7 +55,7 @@ Then open **http://localhost:8080**.
 
 Demo users exist in Keycloak's `opsgrid` realm (`owen`, `dana`, `maria`, `james`, `nina`, `alex`, all with password `opsgrid-dev-password`). Their Keycloak user IDs are pinned in `infra/keycloak/realm-opsgrid.json` so the Compose `seed` job can link memberships by OIDC `sub`. **Changing those IDs requires a Keycloak volume wipe** (`make reset && make dev`); existing Keycloak volumes skip realm re-import. The API exposes the OIDC BFF at `/auth/login`, `/auth/callback`, `/auth/logout`, and `/auth/backchannel-logout`. After seed, `GET /v1/me` returns the caller's orgs; open http://localhost:8080/auth/login (or http://localhost:5173/auth/login via `make web-dev`) and sign in as a demo user.
 
-**Session cookies.** With an `https` `PUBLIC_ORIGIN` the session and login-handshake cookies are `__Host-opsgrid_session` / `__Host-oidc` (`Secure`, `HttpOnly`, `SameSite=Lax`). Browsers refuse `Secure` cookies on plain `http://localhost`, so on a **loopback http** origin (the Compose default) they are `opsgrid_session` / `opsgrid_oidc` without `Secure`; the API logs a warning at startup when it does this. Any other `http` origin is rejected at startup. A failed sign-in returns the browser to `/?authError=1`; API clients still receive `application/problem+json`.
+**Session cookies.** With an `https` `PUBLIC_ORIGIN` the session and login-handshake cookies are `__Host-opsgrid_session` / `__Host-oidc` (`Secure`, `HttpOnly`, `SameSite=Lax`). Browsers refuse `Secure` cookies on plain `http://localhost`, so on a **loopback http** origin (the Compose default) they are `opsgrid_session` / `opsgrid_oidc` without `Secure`; the API logs a warning at startup when it does this. Any other `http` origin is rejected at startup. Cookies are scoped by host, not port, so on loopback http other local apps on `localhost` can read these cookies; that is acceptable for a dev stack and never applies to an `https` origin. A failed sign-in returns the browser to `/?authError=1`; API clients still receive `application/problem+json`.
 
 ### Observability (`make dev-obs`)
 
@@ -89,11 +89,11 @@ Use **:5173** while editing UI code (instant hot reload) and **:8080** to see th
 make storybook  # http://localhost:6006
 ```
 
-Every UI component in every state, with toolbar switches for **Theme** (light/dark/system) and **Density** (comfortable/compact), plus an **Accessibility** panel that runs axe live.
+The design tokens and the shared components (button, status badge, empty state, connection status, landing mark) in their states, with toolbar switches for **Theme** (light/dark/system) and **Density** (comfortable/compact), plus an **Accessibility** panel that runs axe live. New shared components get a story; the remaining shell components are being backfilled.
 
 ## 4. What you can see today (Gates 0–2)
 
-Gate 0 foundation, Gate 1 identity/tenancy, and Gate 2 core domain (customers, sites, assets, work orders, audit) are tagged and closed (`gate-2-core-domain`).
+Gate 0 foundation, Gate 1 identity/tenancy, and Gate 2 core domain (customers, sites, assets, work orders, audit) are tagged and closed (`gate-2-core-domain`), with named carry-forwards in the [evidence ledger](evidence/ledger.md). A tenant-route wiring fix landed after the Gate 2 tag; see the ledger's gate log.
 
 - **http://localhost:8080:** sign in with a demo user (`dana` / `opsgrid-dev-password`), pick an organization, and you are in the operations console. Try:
   - the overview (open work orders), customer / site / asset / work-order lists, and work-order create + detail lifecycle actions
@@ -128,9 +128,9 @@ Run `make help` for the full list. The essentials:
 | `make psql` | `psql` as `opsgrid_app`, the runtime role subject to Row-Level Security |
 | `make migrate` | Re-run migrations |
 | `make generate` | Regenerate the Go server and TS types from `api/openapi.yaml`, the permission matrix, and sqlc code |
-| `make check` | Lint + race tests + integration tests + story tests (what CI runs before E2E) |
+| `make check` | Lint + race tests + integration tests + web unit/component tests + story tests (what CI runs before E2E) |
 | `make test-e2e` | Playwright against the running stack |
-| `make test-fuzz` | Short run of every Go fuzz target |
+| `make test-fuzz` | Short run of every Go fuzz target (none yet; fuzzing is planned) |
 | `make vuln` | govulncheck over the Go module |
 | `make proofs` | Run the engineering proofs; writes `docs/evidence/proofs-report.md` |
 | `make deps` | Report available dependency upgrades |
@@ -142,7 +142,7 @@ Run `make help` for the full list. The essentials:
 |---|---|---|---|
 | Go unit (race detector) | `make test-race` | `**/*_test.go` | Includes the graceful-shutdown drain test and problem-mapping tests |
 | Go integration | `make test-integration` | `*_integration_test.go` (`integration` build tag) | Starts PostgreSQL 18.6 via testcontainers. Proves RLS isolation, fail-closed tenant context, role hardening and retries |
-| API contract | part of `make test-go` | `internal/api` | Every API response is validated against `api/openapi.yaml`; a test proves the harness rejects drift |
+| API contract | part of `make test-go` | `internal/api` | The `apitest` harness validates responses against `api/openapi.yaml` (covers `/v1/meta` today) and a test proves it rejects drift; `make check-generated` keeps generated code current |
 | Web unit/component | `make test-web` | `apps/web/src/**/*.test.ts(x)` | Runs in real Chromium. Includes **design-token contrast** measured from rendered pixels in both themes, and axe on the shell |
 | Storybook | `make test-stories` | `*.stories.tsx` | Interaction tests + axe (violations fail) |
 | E2E | `make test-e2e` | `apps/web/e2e` | Desktop + mobile; security headers, CSRF, SPA fallback, one real Keycloak sign-in (a setup project, reused by every authenticated spec) that loads tenant data and opens a work order, keyboard page jumper, axe |
@@ -182,7 +182,7 @@ Conventions and the rules CI enforces are in [CONTRIBUTING](CONTRIBUTING.md).
 
 ## 9. Continuous integration
 
-Every push and pull request runs the workflows below on GitHub-hosted runners. Run `make check` and `make test-e2e` locally before pushing to catch failures early.
+These workflows run on GitHub-hosted runners; the triggers are listed per workflow. Run `make check` and `make test-e2e` locally before pushing to catch failures early.
 
 | Workflow | Trigger | What it does |
 |---|---|---|
@@ -205,8 +205,8 @@ cosign verify ghcr.io/tony5897/opsgrid:edge \
 gh attestation verify oci://ghcr.io/tony5897/opsgrid:edge -R Tony5897/opsgrid
 ```
 
-**Repository settings (enforced):**
-- `main` requires a pull request, the **CI passed** status check (strict) and linear history.
+**Repository settings:**
+- Branch protection on `main` requires a pull request, the **CI passed** status check (strict) and linear history for contributors. Administrators are not restricted, and the maintainer currently pushes directly; CI still runs on every push to `main`.
 - Secret scanning, push protection and Dependabot **alerts** are on (alerts only; dependency upgrades go through the weekly report, ADR-022).
 
 ## 10. Troubleshooting

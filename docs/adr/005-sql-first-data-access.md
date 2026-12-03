@@ -23,7 +23,7 @@ Write SQL by hand in `db/queries/*.sql` and generate typed Go with **sqlc** (pgx
 
 - **Positive:** visible, reviewable SQL; compile-time types; EXPLAIN-able queries.
 - **Negative:** more files; dynamic filters need careful query composition.
-- **Follow-ups:** `sqlc.yaml` is in place and CI verifies generated code is current. **Status (G2):** sqlc is wired up (the readiness query uses it); the G2 domain services still use hand-written, parameterized pgx SQL in `service.go`. Moving those queries to `db/queries/*.sql` + sqlc is planned once the domain shapes settle.
+- **Follow-ups:** `sqlc.yaml` is in place and CI verifies generated code is current. **Status (G2):** sqlc is configured and its generated code is drift-checked in CI, but no runtime path calls it yet; the G2 domain services still use hand-written, parameterized pgx SQL in `service.go`. Moving those queries to `db/queries/*.sql` + sqlc is planned once the domain shapes settle.
 
 ## Revisit if
 
