@@ -119,7 +119,7 @@ test.describe("authenticated console (Keycloak)", () => {
       page.getByRole("heading", { level: 1, name: /WO-1 · Quarterly chiller inspection/ }),
     ).toBeVisible();
     await expect(page.getByRole("heading", { name: "Available actions" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Schedule" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Schedule", exact: true })).toBeVisible();
     expect(problems).toEqual([]);
   });
 
