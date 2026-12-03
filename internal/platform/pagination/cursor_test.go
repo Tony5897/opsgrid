@@ -1,6 +1,8 @@
 package pagination_test
 
 import (
+	"encoding/base64"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -32,6 +34,39 @@ func TestCursorRoundTrip(t *testing.T) {
 	if len(out.SortKeyValues) != len(in.SortKeyValues) {
 		t.Fatalf("SortKeyValues len = %d, want %d", len(out.SortKeyValues), len(in.SortKeyValues))
 	}
+}
+
+func FuzzCursorDecode(f *testing.F) {
+	for _, seed := range [][]byte{
+		{},
+		[]byte("not-a-cursor"),
+		[]byte("."),
+		[]byte("eyJpZCI6IngifQ.invalid"),
+	} {
+		f.Add(seed)
+	}
+	secret := []byte("fuzz-cursor-secret-32-bytes-long")
+	f.Fuzz(func(t *testing.T, data []byte) {
+		_, _ = pagination.Decode(secret, string(data))
+
+		value := base64.RawURLEncoding.EncodeToString(data)
+		want := pagination.Payload{
+			SortKeyValues: []any{value, float64(len(data))},
+			ID:            value,
+			SortSpec:      "fuzz_" + value,
+		}
+		cursor, err := pagination.Encode(secret, want)
+		if err != nil {
+			t.Fatalf("Encode: %v", err)
+		}
+		got, err := pagination.Decode(secret, cursor)
+		if err != nil {
+			t.Fatalf("Decode: %v", err)
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("round trip mismatch: got %#v, want %#v", got, want)
+		}
+	})
 }
 
 func TestCursorRejectsTamper(t *testing.T) {

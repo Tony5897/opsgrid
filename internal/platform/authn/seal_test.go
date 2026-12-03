@@ -84,3 +84,42 @@ func TestSealerRejectsOversizedPlaintext(t *testing.T) {
 		t.Fatal("oversized plaintext must be rejected")
 	}
 }
+
+func FuzzSealer(f *testing.F) {
+	for _, seed := range [][]byte{
+		{},
+		{0},
+		[]byte("not-a-sealed-value"),
+		bytes.Repeat([]byte("x"), 64<<10),
+		bytes.Repeat([]byte("x"), 64<<10+1),
+	} {
+		f.Add(seed)
+	}
+
+	s, err := authn.NewSealer(bytes.Repeat([]byte("k"), 32), "v1")
+	if err != nil {
+		f.Fatal(err)
+	}
+	f.Fuzz(func(t *testing.T, data []byte) {
+		if _, err := s.OpenBinary(data); err == nil {
+			t.Fatal("OpenBinary accepted bytes not produced by SealBinary")
+		}
+		if len(data) > 64<<10 {
+			if _, err := s.SealBinary(data); err == nil {
+				t.Fatal("SealBinary accepted plaintext larger than 64 KiB")
+			}
+			return
+		}
+		blob, err := s.SealBinary(data)
+		if err != nil {
+			t.Fatalf("SealBinary: %v", err)
+		}
+		got, err := s.OpenBinary(blob)
+		if err != nil {
+			t.Fatalf("OpenBinary: %v", err)
+		}
+		if !bytes.Equal(got, data) {
+			t.Fatalf("round trip mismatch: got %d bytes, want %d", len(got), len(data))
+		}
+	})
+}

@@ -10,7 +10,7 @@ The backend must demonstrate typed service engineering, cancellation, concurrenc
 
 ## Decision
 
-Use Go 1.27.x (pinned via the `go` directive in `go.mod` and `mise.toml`). Standard library first: `net/http`, `log/slog`, `context`, `testing` (with `testing/synctest` planned for the WebSocket hub in Gate 5, and fuzzing planned for parsers and error mapping). Third-party libraries only where the stdlib has no equivalent (pgx, go-redis, coder/websocket, go-oidc, OpenTelemetry).
+Use Go 1.27.x (pinned via the `go` directive in `go.mod` and `mise.toml`). Standard library first: `net/http`, `log/slog`, `context`, `testing` (with `testing/synctest` planned for the WebSocket hub in Gate 5). Native fuzzing is in place for return-path sanitization, sealed-value decoding and round trips, pagination cursors, and strict JSON request decoding. Third-party libraries only where the stdlib has no equivalent (pgx, go-redis, coder/websocket, go-oidc, OpenTelemetry).
 
 ## Alternatives considered
 

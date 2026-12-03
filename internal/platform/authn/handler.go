@@ -239,6 +239,9 @@ func sanitizeReturnTo(raw, publicOrigin string) string {
 	if raw == "" {
 		return fallback
 	}
+	if strings.ContainsAny(raw, "\\\x00\r\n\t") {
+		return fallback
+	}
 	if u, err := url.Parse(raw); err == nil && u.IsAbs() {
 		origin, err := url.Parse(publicOrigin)
 		if err != nil {
@@ -252,12 +255,24 @@ func sanitizeReturnTo(raw, publicOrigin string) string {
 			return fallback
 		}
 	}
+	if strings.Contains(raw, "://") {
+		return fallback
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.IsAbs() || u.Host != "" {
+		return fallback
+	}
+	path, err := url.PathUnescape(u.EscapedPath())
+	if err != nil {
+		return fallback
+	}
 	// One leading slash only: browsers treat "//host" and "/\host" as another host.
-	if !strings.HasPrefix(raw, "/") || (len(raw) > 1 && (raw[1] == '/' || raw[1] == '\\')) {
+	if !strings.HasPrefix(raw, "/") || !strings.HasPrefix(path, "/") ||
+		(len(path) > 1 && (path[1] == '/' || path[1] == '\\')) {
 		return fallback
 	}
 	// Reject escapes that can confuse browsers or split headers.
-	if strings.ContainsAny(raw, "\\\x00\r\n\t") || strings.Contains(raw, "://") {
+	if strings.ContainsAny(path, "\\\x00\r\n\t") || strings.Contains(path, "://") {
 		return fallback
 	}
 	return raw

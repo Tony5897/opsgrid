@@ -1,6 +1,10 @@
 package authn
 
-import "testing"
+import (
+	"net/url"
+	"strings"
+	"testing"
+)
 
 func TestSanitizeReturnTo(t *testing.T) {
 	t.Parallel()
@@ -17,6 +21,7 @@ func TestSanitizeReturnTo(t *testing.T) {
 		{"http://evil.example/", "/"},
 		{"//evil.example", "/"},
 		{"/\\evil.example", "/"},
+		{"/%2F%2Fevil", "/"},
 		{"/", "/"},
 		{"http://localhost:5173//evil.example", "/"},
 		{"/\tevil", "/"},
@@ -28,4 +33,36 @@ func TestSanitizeReturnTo(t *testing.T) {
 			t.Errorf("sanitizeReturnTo(%q) = %q, want %q", tc.in, got, tc.want)
 		}
 	}
+}
+
+func FuzzSanitizeReturnTo(f *testing.F) {
+	const origin = "http://localhost:5173"
+	for _, seed := range []string{
+		"//evil.example",
+		"/\\evil",
+		"http://localhost:5173//evil.example",
+		"/%2F%2Fevil",
+		"",
+		"/",
+		"/\x00\r\n\tcontrol",
+	} {
+		f.Add(seed)
+	}
+
+	f.Fuzz(func(t *testing.T, raw string) {
+		got := sanitizeReturnTo(raw, origin)
+		if got == "/" {
+			return
+		}
+		if !strings.HasPrefix(got, "/") || len(got) < 2 || got[1] == '/' || got[1] == '\\' {
+			t.Fatalf("sanitizeReturnTo(%q) returned unsafe path %q", raw, got)
+		}
+		u, err := url.Parse(got)
+		if err != nil {
+			t.Fatalf("sanitizeReturnTo(%q) returned unparsable path %q: %v", raw, got, err)
+		}
+		if u.IsAbs() || u.Host != "" {
+			t.Fatalf("sanitizeReturnTo(%q) returned scheme or host in %q", raw, got)
+		}
+	})
 }
