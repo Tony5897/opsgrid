@@ -10,6 +10,9 @@ const signIn = { name: "Sign in", exact: true };
 const authRequired = { status: 401, json: { code: "AUTHENTICATION_REQUIRED" } };
 const apiUnavailable = { status: 503, json: { code: "DEPENDENCY_UNAVAILABLE" } };
 const logoSelector = 'img[src="/favicon.svg"]';
+// The reveal starts only after /v1/me answers and the logo decodes, which can
+// take several seconds against a freshly started stack.
+const REVEAL_WAIT = 15_000;
 
 async function observeReveal(page: Page, pause = false) {
   await page.addInitScript((holdAtMidpoint) => {
@@ -44,7 +47,7 @@ test("the reveal plays once without shifting the page, then restores the plain m
   });
   await observeReveal(page, true);
   await page.goto("/");
-  await expect.poll(() => revealStarts(page)).toBe(1);
+  await expect.poll(() => revealStarts(page), { timeout: REVEAL_WAIT }).toBe(1);
   const mark = page.locator(brandMark);
   const logo = mark.locator("img");
   const button = page.getByRole("button", signIn);
@@ -79,7 +82,7 @@ test("Sign in navigates while the reveal is paused halfway through", async ({ pa
     route.fulfill({ contentType: "text/plain", body: "Login request intercepted by test" }),
   );
   await page.goto("/");
-  await expect.poll(() => revealStarts(page)).toBe(1);
+  await expect.poll(() => revealStarts(page), { timeout: REVEAL_WAIT }).toBe(1);
   await expect(page.locator(glass)).toBeVisible();
   expect(
     await page
@@ -139,7 +142,7 @@ test("the reveal waits for the logo without delaying sign-in", async ({ page }) 
   } finally {
     releaseLogo.resolve();
   }
-  await expect.poll(() => revealStarts(page)).toBe(1);
+  await expect.poll(() => revealStarts(page), { timeout: REVEAL_WAIT }).toBe(1);
   expect(
     await page.locator(logoSelector).evaluate((logo) => (logo as HTMLImageElement).naturalWidth),
   ).toBeGreaterThan(0);
@@ -195,7 +198,7 @@ test("loading and API errors stay static and the first confirmed sign-out plays 
   }
 
   await refetch(authRequired);
-  await expect.poll(() => revealStarts(page)).toBe(1);
+  await expect.poll(() => revealStarts(page), { timeout: REVEAL_WAIT }).toBe(1);
   await expect(page.locator(glass)).toHaveCount(0);
   await refetch(apiUnavailable);
   await expect(apiError).toBeVisible();
@@ -209,7 +212,7 @@ test("reduced motion cancels a running reveal for the rest of the visit", async 
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await observeReveal(page, true);
   await page.goto("/");
-  await expect.poll(() => revealStarts(page)).toBe(1);
+  await expect.poll(() => revealStarts(page), { timeout: REVEAL_WAIT }).toBe(1);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator(glass)).toHaveCount(0);
   await expect(page.locator(panes)).toHaveCount(0);
@@ -253,7 +256,7 @@ test("the signed-out page passes the accessibility scan", async ({ page, isMobil
   });
   await observeReveal(page, true);
   await page.goto("/");
-  await expect.poll(() => revealStarts(page)).toBe(1);
+  await expect.poll(() => revealStarts(page), { timeout: REVEAL_WAIT }).toBe(1);
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();
