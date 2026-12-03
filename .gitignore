@@ -42,10 +42,6 @@ osv-results.json
 # Local Compose overrides (intended for machine-specific ports/volumes)
 compose.override.yaml
 
-# Local working notes (not published)
-docs/plan/
-docs/evidence/IMPLEMENTATION_STATUS.md
-
 # Machine-specific helpers and Windows redirect artifacts
 scripts/wsl/
 nul
