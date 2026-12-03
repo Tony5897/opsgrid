@@ -12,7 +12,7 @@ ver_ge() { [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -1)" = "$2" ]; }
 echo "Toolchain"
 if command -v go >/dev/null; then
   gv=$(GOTOOLCHAIN=auto go env GOVERSION 2>/dev/null | sed 's/^go//')
-  if ver_ge "$gv" "1.27.1"; then pass "go $gv"; else note "go $gv (go.mod requests 1.27.1; GOTOOLCHAIN=auto will download it)"; fi
+  if ver_ge "$gv" "1.27.4"; then pass "go $gv"; else note "go $gv (go.mod requests 1.27.4; GOTOOLCHAIN=auto will download it)"; fi
 else bad "go not found (https://go.dev/dl)"; fi
 
 if command -v node >/dev/null; then

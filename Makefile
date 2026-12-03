@@ -180,7 +180,7 @@ vuln: ## Known-vulnerability scan (Go)
 	$(GOTOOL) govulncheck ./...
 
 .PHONY: check
-check: lint test-race test-integration test-stories ## Everything CI runs before E2E
+check: lint test-race test-integration test-web test-stories ## Everything CI runs before E2E
 
 ##@ Build & generate
 

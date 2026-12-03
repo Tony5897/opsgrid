@@ -3,7 +3,7 @@
 # it never modifies files. Used by `make deps` and the weekly workflow.
 set -uo pipefail
 cd "$(dirname "$0")/.."
-export GOTOOLCHAIN=${GOTOOLCHAIN:-go1.27.1}
+export GOTOOLCHAIN=${GOTOOLCHAIN:-go1.27.4}
 
 echo "# Dependency report"
 echo

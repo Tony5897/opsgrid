@@ -3,7 +3,7 @@
 # policy + real dana OIDC login + /v1/me + one tenant read.
 # Usage:
 #   ./scripts/health-audit.sh           # full gate (default)
-#   ./scripts/health-audit.sh --quick   # used by stack-up after boot
+#   ./scripts/health-audit.sh --quick   # skip the tenant read
 set -euo pipefail
 
 MODE=full
@@ -27,28 +27,28 @@ bad()  { printf '  \033[31m✗\033[0m %s\n' "$1"; fail=$((fail + 1)); }
 echo "OpsGrid health-audit (${MODE}) against ${BASE}"
 
 echo "Anon HTTP"
-code=$(curl -sS -o "$TMPD/spa.html" -w '%{http_code}' --max-time 10 "${BASE}/" || echo 000)
+code=$(curl -sS -o "$TMPD/spa.html" -w '%{http_code}' --max-time 10 "${BASE}/" || true)
 if [[ "$code" == "200" ]] && grep -q 'id="root"' "$TMPD/spa.html"; then
   pass "SPA / → 200"
 else
   bad "SPA / → ${code}"
 fi
 
-code=$(curl -sS -o "$TMPD/meta.json" -w '%{http_code}' --max-time 10 "${BASE}/v1/meta" || echo 000)
+code=$(curl -sS -o "$TMPD/meta.json" -w '%{http_code}' --max-time 10 "${BASE}/v1/meta" || true)
 if [[ "$code" == "200" ]] && grep -q opsgrid "$TMPD/meta.json"; then
   pass "/v1/meta → 200"
 else
   bad "/v1/meta → ${code}"
 fi
 
-code=$(curl -sS -o "$TMPD/me-anon.json" -w '%{http_code}' --max-time 10 "${BASE}/v1/me" || echo 000)
+code=$(curl -sS -o "$TMPD/me-anon.json" -w '%{http_code}' --max-time 10 "${BASE}/v1/me" || true)
 if [[ "$code" == "401" ]] && grep -q AUTHENTICATION_REQUIRED "$TMPD/me-anon.json"; then
   pass "/v1/me anonymous → 401"
 else
   bad "/v1/me anonymous → ${code}"
 fi
 
-code=$(curl -sS -o "$TMPD/ready.json" -w '%{http_code}' --max-time 10 "${READYZ}" || echo 000)
+code=$(curl -sS -o "$TMPD/ready.json" -w '%{http_code}' --max-time 10 "${READYZ}" || true)
 if [[ "$code" == "200" ]] && grep -q '"status":"ok"' "$TMPD/ready.json"; then
   pass "readyz → 200"
 else
@@ -87,7 +87,7 @@ fi
 
 echo "OIDC login (${DEMO_USER})"
 LOC=$(curl -sS -c "$JAR" -b "$JAR" -D - -o /dev/null --max-time 15 \
-  "${BASE}/auth/login?returnTo=/" | tr -d '\r' | awk -F': ' 'tolower($1)=="location"{print $2}')
+  "${BASE}/auth/login?returnTo=/" | tr -d '\r' | awk -F': ' 'tolower($1)=="location"{print $2}' || true)
 if [[ -z "$LOC" ]]; then
   bad "auth/login missing Keycloak Location"
 else
@@ -101,12 +101,12 @@ else
       --data-urlencode "username=${DEMO_USER}" \
       --data-urlencode "password=${DEMO_PASS}" \
       --data-urlencode 'credentialId=' \
-      "$ACTION" | tr -d '\r' | awk -F': ' 'tolower($1)=="location"{print $2; exit}')
+      "$ACTION" | tr -d '\r' | awk -F': ' 'tolower($1)=="location"{print $2; exit}' || true)
     if [[ "$CBLOC" != *"/auth/callback"* ]]; then
       bad "Keycloak did not redirect to callback"
     else
       AFTER=$(curl -sS -c "$JAR" -b "$JAR" -D - -o /dev/null --max-time 15 \
-        -H 'Accept: text/html,application/xhtml+xml' "$CBLOC" | tr -d '\r')
+        -H 'Accept: text/html,application/xhtml+xml' "$CBLOC" | tr -d '\r' || true)
       acode=$(printf '%s\n' "$AFTER" | awk 'NR==1{print $2}')
       aloc=$(printf '%s\n' "$AFTER" | awk -F': ' 'tolower($1)=="location"{print $2; exit}')
       if echo "$AFTER" | grep -qiE 'Set-Cookie: opsgrid_session=[^;]+'; then
@@ -133,7 +133,7 @@ fi
 if [[ "$MODE" == "full" ]]; then
   echo "Tenant read"
   code=$(curl -sS -o "$TMPD/customers.json" -w '%{http_code}' -b "$JAR" --max-time 15 \
-    "${BASE}/v1/organizations/${ORG_ID}/customers" || echo 000)
+    "${BASE}/v1/organizations/${ORG_ID}/customers" || true)
   if [[ "$code" == "200" ]]; then
     pass "GET .../customers → 200"
   else
