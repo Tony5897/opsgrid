@@ -50,7 +50,9 @@ export function NoAccessState() {
 
 /**
  * Loading, no-access, not-found and error states for a query, so every page
- * handles them the same way. Renders nothing once data has arrived.
+ * handles them the same way. Once data has arrived it renders nothing, except
+ * a small notice if a background refresh fails (the page keeps showing the
+ * last loaded data).
  */
 export function QueryFeedback({
   query,
@@ -59,7 +61,7 @@ export function QueryFeedback({
 }: {
   query: Pick<
     UseQueryResult<unknown>,
-    "isPending" | "isError" | "error" | "refetch" | "isFetching"
+    "data" | "isPending" | "isError" | "error" | "refetch" | "isFetching"
   >;
   /** Plural, lower-case resource name, e.g. "work orders". */
   noun: string;
@@ -68,6 +70,21 @@ export function QueryFeedback({
 }) {
   if (query.isPending && !query.isError) return <TableSkeleton />;
   if (!query.isError) return null;
+  if (query.data !== undefined) {
+    return (
+      <div className="mb-3 flex items-center justify-between gap-3 rounded-md border border-border bg-surface-2 px-3 py-2 text-sm text-text-secondary">
+        <span role="status">Couldn't refresh {noun}. Showing the last loaded data.</span>
+        <Button
+          size="sm"
+          variant="ghost"
+          onClick={() => void query.refetch()}
+          disabled={query.isFetching}
+        >
+          Retry
+        </Button>
+      </div>
+    );
+  }
   if (isForbidden(query.error)) return <NoAccessState />;
   if (notFound && isNotFound(query.error)) {
     return (

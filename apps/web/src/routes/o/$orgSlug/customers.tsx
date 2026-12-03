@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/page-header";
 import { QueryFeedback } from "@/components/query-feedback";
 import { Button } from "@/components/ui/button";
 import { can, createCustomer, customersQueryOptions, orgKeys } from "@/features/org/api";
+import { useReturnFocus } from "@/lib/use-return-focus";
 
 export const Route = createFileRoute("/o/$orgSlug/customers")({
   component: CustomersPage,
@@ -19,6 +20,7 @@ function CustomersPage() {
   const canCreate = can(membership.permissions, "customer.create");
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
+  const newButton = useReturnFocus<HTMLButtonElement>(open);
   const qc = useQueryClient();
 
   const create = useMutation({
@@ -26,7 +28,10 @@ function CustomersPage() {
     onSuccess: async () => {
       setName("");
       setOpen(false);
-      await qc.invalidateQueries({ queryKey: orgKeys.customers(orgId) });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: orgKeys.customers(orgId) }),
+        qc.invalidateQueries({ queryKey: orgKeys.audit(orgId) }),
+      ]);
     },
   });
 
@@ -37,7 +42,7 @@ function CustomersPage() {
         description="Companies you serve and their contacts."
         actions={
           canCreate && !open ? (
-            <Button variant="primary" size="sm" onClick={() => setOpen(true)}>
+            <Button ref={newButton} variant="primary" size="sm" onClick={() => setOpen(true)}>
               <PlusIcon aria-hidden />
               New customer
             </Button>

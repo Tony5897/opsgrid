@@ -18,6 +18,7 @@ import {
   workOrdersQueryOptions,
 } from "@/features/org/api";
 import { PRIORITIES, PRIORITY_META } from "@/features/work-orders/status";
+import { useReturnFocus } from "@/lib/use-return-focus";
 
 export const Route = createFileRoute("/o/$orgSlug/work-orders/")({
   component: WorkOrdersPage,
@@ -33,6 +34,7 @@ function WorkOrdersPage() {
   const query = useQuery(workOrdersQueryOptions(orgId));
   const canCreate = can(membership.permissions, "work_order.create");
   const [open, setOpen] = useState(false);
+  const newButton = useReturnFocus<HTMLButtonElement>(open);
 
   return (
     <div>
@@ -41,7 +43,7 @@ function WorkOrdersPage() {
         description="Every job across customers and sites, with its lifecycle status."
         actions={
           canCreate && !open ? (
-            <Button variant="primary" size="sm" onClick={() => setOpen(true)}>
+            <Button ref={newButton} variant="primary" size="sm" onClick={() => setOpen(true)}>
               <PlusIcon aria-hidden />
               New work order
             </Button>
@@ -121,7 +123,10 @@ function NewWorkOrderForm({ orgId, onDone }: { orgId: string; onDone: () => void
   const create = useMutation({
     mutationFn: () => createWorkOrder(orgId, { title: title.trim(), customerId, siteId, priority }),
     onSuccess: async () => {
-      await qc.invalidateQueries({ queryKey: orgKeys.workOrders(orgId) });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: orgKeys.workOrders(orgId), exact: true }),
+        qc.invalidateQueries({ queryKey: orgKeys.audit(orgId) }),
+      ]);
       onDone();
     },
   });

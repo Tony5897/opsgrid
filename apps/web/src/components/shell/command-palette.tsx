@@ -56,9 +56,17 @@ export function CommandPalette({
   const listId = useId();
 
   useEffect(() => {
+    const apple = isApplePlatform();
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      if (e.isComposing || e.repeat || e.shiftKey || e.altKey) return;
+      // ⌘K on Apple platforms (Ctrl+K edits text there), Ctrl+K elsewhere.
+      const mod = apple ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey;
+      if (mod && e.key.toLowerCase() === "k") {
         e.preventDefault();
+        if (open) {
+          setQ("");
+          setActive(0);
+        }
         onOpenChange(!open);
       }
     };
@@ -69,6 +77,12 @@ export function CommandPalette({
   const items = useMemo(() => filterNav(permissions).flatMap((s) => s.items), [permissions]);
   const filtered = rankItems(items, q);
   const activeIndex = Math.min(active, Math.max(filtered.length - 1, 0));
+
+  // Keep the keyboard-selected option visible when the list scrolls.
+  useEffect(() => {
+    if (!open) return;
+    document.getElementById(`${listId}-opt-${activeIndex}`)?.scrollIntoView({ block: "nearest" });
+  }, [open, activeIndex, listId]);
 
   function setOpen(next: boolean) {
     if (!next) {
@@ -97,7 +111,7 @@ export function CommandPalette({
     } else if (e.key === "End") {
       e.preventDefault();
       setActive(Math.max(filtered.length - 1, 0));
-    } else if (e.key === "Enter") {
+    } else if (e.key === "Enter" && !e.nativeEvent.isComposing) {
       e.preventDefault();
       go(filtered[activeIndex]);
     }
@@ -133,50 +147,57 @@ export function CommandPalette({
               className="h-12 w-full bg-transparent text-sm text-text-primary outline-none placeholder:text-text-secondary"
             />
           </div>
-          <div id={listId} role="listbox" aria-label="Pages" className="max-h-80 overflow-auto p-2">
-            {filtered.length === 0 ? (
-              <p className="px-3 py-6 text-center text-sm text-text-secondary">
-                No pages match “{q.trim()}”
-              </p>
-            ) : (
-              filtered.map((item, i) => {
-                const Icon = item.icon;
-                const selected = i === activeIndex;
-                return (
-                  // Keyboard interaction lives on the combobox input
-                  // (aria-activedescendant), so options are not tab stops.
-                  // biome-ignore lint/a11y/useKeyWithClickEvents: see above
-                  <div
-                    key={item.to}
-                    id={optionId(i)}
-                    role="option"
-                    tabIndex={-1}
-                    aria-selected={selected}
-                    onMouseMove={() => setActive(i)}
-                    onClick={() => go(item)}
-                    className={cn(
-                      "flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm text-text-primary",
-                      selected && "bg-accent-subtle text-accent-subtle-fg",
-                    )}
-                  >
-                    <Icon aria-hidden className="size-4 shrink-0 text-text-secondary" />
-                    <span className="flex-1 truncate">{item.label}</span>
-                    {item.comingSoon && (
+          <div
+            id={listId}
+            role="listbox"
+            aria-label="Pages"
+            className={cn("max-h-80 overflow-auto", filtered.length > 0 && "p-2")}
+          >
+            {filtered.map((item, i) => {
+              const Icon = item.icon;
+              const selected = i === activeIndex;
+              return (
+                // Keyboard interaction lives on the combobox input
+                // (aria-activedescendant), so options are not tab stops.
+                // biome-ignore lint/a11y/useKeyWithClickEvents: see above
+                <div
+                  key={item.to}
+                  id={optionId(i)}
+                  role="option"
+                  tabIndex={-1}
+                  aria-selected={selected}
+                  onMouseMove={() => setActive(i)}
+                  onClick={() => go(item)}
+                  className={cn(
+                    "flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm text-text-primary",
+                    selected && "bg-accent-subtle text-accent-subtle-fg",
+                  )}
+                >
+                  <Icon aria-hidden className="size-4 shrink-0 text-text-secondary" />
+                  <span className="flex-1 truncate">{item.label}</span>
+                  {item.comingSoon && (
+                    <>
                       <span
                         aria-hidden
                         className="text-[10px] font-medium tracking-wide text-text-secondary uppercase"
                       >
                         Soon
                       </span>
-                    )}
-                    {selected && (
-                      <CornerDownLeftIcon aria-hidden className="size-3.5 text-text-secondary" />
-                    )}
-                  </div>
-                );
-              })
-            )}
+                      <span className="sr-only">(coming soon)</span>
+                    </>
+                  )}
+                  {selected && (
+                    <CornerDownLeftIcon aria-hidden className="size-3.5 text-text-secondary" />
+                  )}
+                </div>
+              );
+            })}
           </div>
+          <p role="status" className="text-center text-sm text-text-secondary empty:hidden">
+            {filtered.length === 0 ? (
+              <span className="block px-3 py-6">No pages match “{q.trim()}”</span>
+            ) : null}
+          </p>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
