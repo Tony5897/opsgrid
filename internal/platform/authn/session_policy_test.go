@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/Tony5897/opsgrid/internal/platform/apperr"
 	"github.com/Tony5897/opsgrid/internal/platform/authn"
 )
@@ -66,6 +68,41 @@ func TestZeroCookiePolicyDefaultsAgree(t *testing.T) {
 	h.ServeHTTP(rr, httptest.NewRequest(http.MethodGet, "/auth/login", nil))
 	if c := cookieNamed(rr, authn.OIDCCookieName); c == nil || !c.Secure {
 		t.Fatalf("zero policy should set a Secure %s cookie", authn.OIDCCookieName)
+	}
+
+	// The middleware, given the same zero policy, reads the __Host- session cookie.
+	raw, hash, err := authn.NewSessionID()
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := &fakeSessionSource{sess: authn.Session{UserID: uuid.New(), IDHash: hash}}
+	var ok bool
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, ok = authn.PrincipalFromContext(r.Context())
+		w.WriteHeader(http.StatusNoContent)
+	})
+	req := httptest.NewRequest(http.MethodGet, "/v1/x", nil)
+	req.AddCookie(&http.Cookie{Name: authn.SessionCookieName, Value: raw})
+	authn.Middleware(src, discardLog(), time.Hour, nil, authn.CookiePolicy{})(next).
+		ServeHTTP(httptest.NewRecorder(), req)
+	if !ok {
+		t.Fatalf("zero policy middleware should read the %s cookie", authn.SessionCookieName)
+	}
+}
+
+// A __Host- cookie without Secure is rejected by browsers, so a policy that
+// names one is always written Secure, whatever its Secure field says.
+func TestHostPrefixedCookiesAreAlwaysSecure(t *testing.T) {
+	t.Parallel()
+	p := authn.HostSecureCookies()
+	p.Secure = false
+	rr := httptest.NewRecorder()
+	authn.SetSessionCookie(rr, "v", time.Minute, p)
+	authn.SetOIDCCookie(rr, "v", time.Minute, p)
+	for _, name := range []string{authn.SessionCookieName, authn.OIDCCookieName} {
+		if c := cookieNamed(rr, name); c == nil || !c.Secure {
+			t.Fatalf("%s must be Secure", name)
+		}
 	}
 }
 

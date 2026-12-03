@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -19,6 +20,7 @@ const (
 )
 
 const (
+	hostPrefix        = "__Host-"
 	sessionCookieHTTP = "opsgrid_session"
 	oidcCookieHTTP    = "opsgrid_oidc"
 )
@@ -155,9 +157,14 @@ func ClearOIDCCookie(w http.ResponseWriter, policy CookiePolicy) {
 	})
 }
 
+// normalizeCookiePolicy fills in the secure default for an incomplete policy
+// and forces Secure on any __Host- name, which browsers reject without it.
 func normalizeCookiePolicy(p CookiePolicy) CookiePolicy {
 	if p.SessionName == "" || p.OIDCName == "" {
 		return HostSecureCookies()
+	}
+	if strings.HasPrefix(p.SessionName, hostPrefix) || strings.HasPrefix(p.OIDCName, hostPrefix) {
+		p.Secure = true
 	}
 	return p
 }
