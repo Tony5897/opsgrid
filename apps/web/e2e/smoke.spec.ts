@@ -1,9 +1,27 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { DANA_STATE } from "./auth-state";
+
+/**
+ * Collects Content Security Policy violations and uncaught page errors. The
+ * strict CSP must never block the app's own assets, so any entry is a bug.
+ * (Expected 401s from anonymous /v1/me also log console errors; those are
+ * deliberately not collected.)
+ */
+function collectPageProblems(page: Page): string[] {
+  const problems: string[] = [];
+  page.on("console", (msg) => {
+    if (msg.type() === "error" && /Content Security Policy/i.test(msg.text())) {
+      problems.push(msg.text().slice(0, 160));
+    }
+  });
+  page.on("pageerror", (err) => problems.push(`uncaught: ${err.message}`));
+  return problems;
+}
 
 test.describe("foundation smoke", () => {
   test("landing page loads with strict security headers and Sign in", async ({ page }) => {
+    const problems = collectPageProblems(page);
     const response = await page.goto("/");
     expect(response?.status()).toBe(200);
     const headers = response?.headers() ?? {};
@@ -13,10 +31,17 @@ test.describe("foundation smoke", () => {
     expect(headers["x-request-id"]).toMatch(/^req_/);
     await expect(page.getByRole("heading", { level: 1, name: "OpsGrid" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    expect(problems).toEqual([]);
   });
 
   test("unauthenticated org deep link redirects to login", async ({ page }) => {
-    await page.goto("/o/cascade-facilities/work-orders");
+    const login = page.waitForRequest((req) => new URL(req.url()).pathname === "/auth/login");
+    await page.goto("/o/cascade-facilities/work-orders?status=draft");
+    // The deep link survives the round trip through sign-in.
+    expect(new URL((await login).url()).searchParams.get("returnTo")).toBe(
+      "/o/cascade-facilities/work-orders?status=draft",
+    );
     // beforeLoad → /v1/me 401 → assign /auth/login → Keycloak or BFF login.
     await expect(page).toHaveURL(/\/auth\/login|openid-connect|realms\/opsgrid/, {
       timeout: 30_000,
@@ -65,13 +90,8 @@ test.describe("foundation smoke", () => {
     await page.bringToFront();
     await page.locator("body").evaluate((el) => el.focus());
     await page.keyboard.press("Tab");
-    // Skip link or Sign in depending on focus order.
-    const skip = page.getByRole("link", { name: "Skip to main content" });
-    if (await skip.count()) {
-      await expect(skip).toBeFocused();
-    } else {
-      await expect(page.getByRole("button", { name: "Sign in" })).toBeFocused();
-    }
+    // The landing page has a single control, so the first Tab reaches it.
+    await expect(page.getByRole("button", { name: "Sign in" })).toBeFocused();
   });
 });
 
@@ -79,6 +99,7 @@ test.describe("authenticated console (Keycloak)", () => {
   test.use({ storageState: DANA_STATE });
 
   test("dana sees Cascade data and opens a work order", async ({ page }) => {
+    const problems = collectPageProblems(page);
     await page.goto("/");
     await page.getByRole("link", { name: /Cascade Facilities/ }).click();
 
@@ -99,6 +120,7 @@ test.describe("authenticated console (Keycloak)", () => {
     ).toBeVisible();
     await expect(page.getByRole("heading", { name: "Available actions" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Schedule" })).toBeVisible();
+    expect(problems).toEqual([]);
   });
 
   test("dana jumps between pages with the keyboard", async ({ page, isMobile }) => {

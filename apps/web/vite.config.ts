@@ -37,6 +37,9 @@ export default defineConfig({
     // The real budget (<=180 KB gzip initial JS) is enforced by
     // scripts/check-bundle-budget.mjs; this raw-size warning would be noise.
     chunkSizeWarningLimit: 800,
+    // Never inline fonts as data: URIs: the CSP allows `font-src 'self'` only,
+    // so an inlined font subset would be blocked (and logged) on every page.
+    assetsInlineLimit: (filePath) => (filePath.endsWith(".woff2") ? false : undefined),
   },
   test: {
     projects: [
