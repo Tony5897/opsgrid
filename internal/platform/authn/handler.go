@@ -252,7 +252,8 @@ func sanitizeReturnTo(raw, publicOrigin string) string {
 			return fallback
 		}
 	}
-	if !strings.HasPrefix(raw, "/") || strings.HasPrefix(raw, "//") {
+	// One leading slash only: browsers treat "//host" and "/\host" as another host.
+	if !strings.HasPrefix(raw, "/") || (len(raw) > 1 && (raw[1] == '/' || raw[1] == '\\')) {
 		return fallback
 	}
 	// Reject escapes that can confuse browsers or split headers.

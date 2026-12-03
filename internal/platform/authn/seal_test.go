@@ -70,3 +70,17 @@ func TestNewSessionIDHashedOnly(t *testing.T) {
 		t.Fatal("raw leaked into hash")
 	}
 }
+
+func TestSealerRejectsOversizedPlaintext(t *testing.T) {
+	t.Parallel()
+	s, err := authn.NewSealer(bytes.Repeat([]byte("k"), 32), "v1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.SealBinary(make([]byte, 64<<10)); err != nil {
+		t.Fatalf("64 KiB should seal: %v", err)
+	}
+	if _, err := s.SealBinary(make([]byte, 64<<10+1)); err == nil {
+		t.Fatal("oversized plaintext must be rejected")
+	}
+}

@@ -17,6 +17,8 @@ func TestSanitizeReturnTo(t *testing.T) {
 		{"http://evil.example/", "/"},
 		{"//evil.example", "/"},
 		{"/\\evil.example", "/"},
+		{"/", "/"},
+		{"http://localhost:5173//evil.example", "/"},
 		{"/\tevil", "/"},
 		{"javascript:alert(1)", "/"},
 		{"/ok://still-bad", "/"},

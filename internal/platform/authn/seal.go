@@ -42,11 +42,18 @@ func NewSealer(key []byte, keyID string) (*Sealer, error) {
 // KeyID returns the envelope key identifier.
 func (s *Sealer) KeyID() string { return s.keyID }
 
+// maxSealPlaintext bounds what SealBinary accepts. Sealed values are OIDC
+// handshake state and refresh tokens, a few KiB at most.
+const maxSealPlaintext = 64 << 10
+
 // SealBinary encrypts plaintext. Layout: 1-byte keyID len | keyID | nonce | ciphertext.
 func (s *Sealer) SealBinary(plaintext []byte) ([]byte, error) {
 	keyIDLen := len(s.keyID)
 	if keyIDLen == 0 || keyIDLen > 255 {
 		return nil, errors.New("authn: key id length must be 1..255")
+	}
+	if len(plaintext) > maxSealPlaintext {
+		return nil, errors.New("authn: plaintext too large to seal")
 	}
 	nonce := make([]byte, s.aead.NonceSize())
 	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
