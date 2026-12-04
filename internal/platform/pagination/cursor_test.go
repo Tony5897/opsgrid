@@ -66,6 +66,17 @@ func FuzzCursorDecode(f *testing.F) {
 		if !reflect.DeepEqual(got, want) {
 			t.Fatalf("round trip mismatch: got %#v, want %#v", got, want)
 		}
+		dot := strings.IndexByte(cursor, '.')
+		// Exclude the final character of each segment, which can contain
+		// unused base64 bits that don't change the decoded bytes.
+		payloadOffset := len(data) % (dot - 1)
+		macOffset := dot + 1 + len(data)%(len(cursor)-dot-2)
+		for _, i := range []int{payloadOffset, macOffset} {
+			mutated := cursor[:i] + flip(cursor[i]) + cursor[i+1:]
+			if _, err := pagination.Decode(secret, mutated); err == nil {
+				t.Fatal("Decode accepted a modified token")
+			}
+		}
 	})
 }
 

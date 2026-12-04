@@ -101,9 +101,7 @@ func FuzzSealer(f *testing.F) {
 		f.Fatal(err)
 	}
 	f.Fuzz(func(t *testing.T, data []byte) {
-		if _, err := s.OpenBinary(data); err == nil {
-			t.Fatal("OpenBinary accepted bytes not produced by SealBinary")
-		}
+		_, _ = s.OpenBinary(data)
 		if len(data) > 64<<10 {
 			if _, err := s.SealBinary(data); err == nil {
 				t.Fatal("SealBinary accepted plaintext larger than 64 KiB")
@@ -120,6 +118,11 @@ func FuzzSealer(f *testing.F) {
 		}
 		if !bytes.Equal(got, data) {
 			t.Fatalf("round trip mismatch: got %d bytes, want %d", len(got), len(data))
+		}
+		// Use a fuzz-derived offset in the authentication tag.
+		blob[len(blob)-1-len(data)%16] ^= 1
+		if _, err := s.OpenBinary(blob); err == nil {
+			t.Fatal("OpenBinary accepted a modified authentication tag")
 		}
 	})
 }
