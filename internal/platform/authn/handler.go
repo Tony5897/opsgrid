@@ -255,6 +255,11 @@ func sanitizeReturnTo(raw, publicOrigin string) string {
 			return fallback
 		}
 	}
+	// Check the literal redirect target before parsing escapes. A leading
+	// separator pair can be interpreted as an authority by a browser.
+	if !strings.HasPrefix(raw, "/") || (len(raw) > 1 && (raw[1] == '/' || raw[1] == '\\')) {
+		return fallback
+	}
 	if strings.Contains(raw, "://") {
 		return fallback
 	}
@@ -262,13 +267,10 @@ func sanitizeReturnTo(raw, publicOrigin string) string {
 	if err != nil || u.IsAbs() || u.Host != "" {
 		return fallback
 	}
-	path, err := url.PathUnescape(u.EscapedPath())
-	if err != nil {
-		return fallback
-	}
-	// One leading slash only: browsers treat "//host" and "/\host" as another host.
-	if !strings.HasPrefix(raw, "/") || !strings.HasPrefix(path, "/") ||
-		(len(path) > 1 && (path[1] == '/' || path[1] == '\\')) {
+	// Parse exposes the decoded path in URL.Path. Apply the same leading
+	// separator check so encoded separators do not survive validation.
+	path := u.Path
+	if !strings.HasPrefix(path, "/") || (len(path) > 1 && (path[1] == '/' || path[1] == '\\')) {
 		return fallback
 	}
 	// Reject escapes that can confuse browsers or split headers.

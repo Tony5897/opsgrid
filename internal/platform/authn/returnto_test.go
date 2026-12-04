@@ -15,6 +15,7 @@ func TestSanitizeReturnTo(t *testing.T) {
 		{"", "/"},
 		{"/dashboard", "/dashboard"},
 		{"/wo/1?tab=notes", "/wo/1?tab=notes"},
+		{"/wo/chiller%20inspection?tab=notes", "/wo/chiller%20inspection?tab=notes"},
 		{"http://localhost:5173/app", "/app"},
 		{"http://localhost:5173/app?x=1", "/app?x=1"},
 		{"https://evil.example/phish", "/"},
@@ -63,6 +64,9 @@ func FuzzSanitizeReturnTo(f *testing.F) {
 		}
 		if u.IsAbs() || u.Host != "" {
 			t.Fatalf("sanitizeReturnTo(%q) returned scheme or host in %q", raw, got)
+		}
+		if !strings.HasPrefix(u.Path, "/") || (len(u.Path) > 1 && (u.Path[1] == '/' || u.Path[1] == '\\')) {
+			t.Fatalf("sanitizeReturnTo(%q) returned unsafe decoded path %q", raw, u.Path)
 		}
 	})
 }
