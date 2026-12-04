@@ -130,7 +130,7 @@ Run `make help` for the full list. The essentials:
 | `make generate` | Regenerate the Go server and TS types from `api/openapi.yaml`, the permission matrix, and sqlc code |
 | `make check` | Lint + race tests + integration tests + web unit/component tests + story tests (what CI runs before E2E) |
 | `make test-e2e` | Playwright against the running stack |
-| `make test-fuzz` | Short run of every Go fuzz target (none yet; fuzzing is planned) |
+| `make test-fuzz` | Run every Go fuzz target for 30 seconds: return paths, sealed values, pagination cursors and strict JSON request decoding |
 | `make vuln` | govulncheck over the Go module |
 | `make proofs` | Run the engineering proofs; writes `docs/evidence/proofs-report.md` |
 | `make deps` | Report available dependency upgrades |
@@ -177,6 +177,21 @@ tools/                  Pinned Go tools (tools/go.mod) and the isolated OpenAPI 
 3. Schema change? Add `db/migrations/NNNNN_name.sql` (next number, no gaps). Start the Up section with `SET LOCAL lock_timeout` / `statement_timeout`. Run `make lint-sql test-integration`.
 4. UI change? Add or extend a Storybook story for every state; check light and dark.
 5. `make check` locally; open a PR and fill in the evidence checklist.
+
+### Updating a Dockerfile base image
+
+Every `FROM` line keeps its readable tag and pins the multi-architecture image index digest. Inspect the tag, copy the top-level `Digest` value (not a platform-specific manifest), update the matching `sha256` value, and rebuild:
+
+```bash
+docker buildx imagetools inspect node:24-alpine
+docker buildx imagetools inspect golang:1.27.4-trixie
+docker buildx imagetools inspect gcr.io/distroless/static-debian13:nonroot
+make deps
+docker build .
+make check
+```
+
+The weekly dependency report compares each pinned digest with its tag in the registry and also checks the Go image for newer patch tags in the pinned minor line.
 
 Conventions and the rules CI enforces are in [CONTRIBUTING](CONTRIBUTING.md).
 

@@ -12,6 +12,7 @@
     "test:watch": "vitest --project unit",
     "test:stories": "vitest run --project storybook",
     "e2e": "playwright test",
+    "demo:record": "node e2e/demo.record.ts",
     "storybook": "storybook dev -p 6006 --no-open",
     "build-storybook": "storybook build"
   },

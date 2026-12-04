@@ -239,6 +239,9 @@ func sanitizeReturnTo(raw, publicOrigin string) string {
 	if raw == "" {
 		return fallback
 	}
+	if strings.ContainsAny(raw, "\\\x00\r\n\t") {
+		return fallback
+	}
 	if u, err := url.Parse(raw); err == nil && u.IsAbs() {
 		origin, err := url.Parse(publicOrigin)
 		if err != nil {
@@ -252,12 +255,26 @@ func sanitizeReturnTo(raw, publicOrigin string) string {
 			return fallback
 		}
 	}
-	// One leading slash only: browsers treat "//host" and "/\host" as another host.
+	// Check the literal redirect target before parsing escapes. A leading
+	// separator pair can be interpreted as an authority by a browser.
 	if !strings.HasPrefix(raw, "/") || (len(raw) > 1 && (raw[1] == '/' || raw[1] == '\\')) {
 		return fallback
 	}
+	if strings.Contains(raw, "://") {
+		return fallback
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.IsAbs() || u.Host != "" {
+		return fallback
+	}
+	// Parse exposes the decoded path in URL.Path. Apply the same leading
+	// separator check so encoded separators do not survive validation.
+	path := u.Path
+	if !strings.HasPrefix(path, "/") || (len(path) > 1 && (path[1] == '/' || path[1] == '\\')) {
+		return fallback
+	}
 	// Reject escapes that can confuse browsers or split headers.
-	if strings.ContainsAny(raw, "\\\x00\r\n\t") || strings.Contains(raw, "://") {
+	if strings.ContainsAny(path, "\\\x00\r\n\t") || strings.Contains(path, "://") {
 		return fallback
 	}
 	return raw

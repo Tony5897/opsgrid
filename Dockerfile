@@ -7,10 +7,9 @@ ARG GO_VERSION=1.27.4
 ARG NODE_VERSION=24
 
 # ---- web: build the SPA ------------------------------------------------------
-FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-alpine AS web
+FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS web
 WORKDIR /src
-ARG PNPM_VERSION=12.8.1
-RUN npm install -g pnpm@${PNPM_VERSION}
+RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY apps/web/package.json apps/web/
 COPY packages/api-client/package.json packages/api-client/
@@ -22,7 +21,7 @@ COPY packages packages
 RUN pnpm --filter @opsgrid/web build
 
 # ---- go: compile all binaries with the SPA embedded ---------------------------
-FROM --platform=$BUILDPLATFORM golang:${GO_VERSION}-trixie AS go
+FROM --platform=$BUILDPLATFORM golang:${GO_VERSION}-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3d138f05aca9f9bf28 AS go
 WORKDIR /src
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=-mod=readonly
 COPY go.mod go.sum ./
@@ -43,7 +42,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
       -o /out/ ./cmd/api ./cmd/worker ./cmd/relay ./cmd/migrate ./cmd/seed ./cmd/healthcheck
 
 # ---- runtime -------------------------------------------------------------------
-FROM gcr.io/distroless/static-debian13:nonroot
+FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 LABEL org.opencontainers.image.source="https://github.com/Tony5897/opsgrid" \
       org.opencontainers.image.licenses="MIT" \
       org.opencontainers.image.title="opsgrid"

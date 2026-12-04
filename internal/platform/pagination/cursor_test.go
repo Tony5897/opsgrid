@@ -1,6 +1,8 @@
 package pagination_test
 
 import (
+	"encoding/base64"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -32,6 +34,50 @@ func TestCursorRoundTrip(t *testing.T) {
 	if len(out.SortKeyValues) != len(in.SortKeyValues) {
 		t.Fatalf("SortKeyValues len = %d, want %d", len(out.SortKeyValues), len(in.SortKeyValues))
 	}
+}
+
+func FuzzCursorDecode(f *testing.F) {
+	for _, seed := range [][]byte{
+		{},
+		[]byte("not-a-cursor"),
+		[]byte("."),
+		[]byte("eyJpZCI6IngifQ.invalid"),
+	} {
+		f.Add(seed)
+	}
+	secret := []byte("fuzz-cursor-secret-32-bytes-long")
+	f.Fuzz(func(t *testing.T, data []byte) {
+		_, _ = pagination.Decode(secret, string(data))
+
+		value := base64.RawURLEncoding.EncodeToString(data)
+		want := pagination.Payload{
+			SortKeyValues: []any{value, float64(len(data))},
+			ID:            value,
+			SortSpec:      "fuzz_" + value,
+		}
+		cursor, err := pagination.Encode(secret, want)
+		if err != nil {
+			t.Fatalf("Encode: %v", err)
+		}
+		got, err := pagination.Decode(secret, cursor)
+		if err != nil {
+			t.Fatalf("Decode: %v", err)
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("round trip mismatch: got %#v, want %#v", got, want)
+		}
+		dot := strings.IndexByte(cursor, '.')
+		// Exclude the final character of each segment, which can contain
+		// unused base64 bits that don't change the decoded bytes.
+		payloadOffset := len(data) % (dot - 1)
+		macOffset := dot + 1 + len(data)%(len(cursor)-dot-2)
+		for _, i := range []int{payloadOffset, macOffset} {
+			mutated := cursor[:i] + flip(cursor[i]) + cursor[i+1:]
+			if _, err := pagination.Decode(secret, mutated); err == nil {
+				t.Fatal("Decode accepted a modified token")
+			}
+		}
+	})
 }
 
 func TestCursorRejectsTamper(t *testing.T) {

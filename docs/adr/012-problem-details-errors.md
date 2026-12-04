@@ -21,7 +21,7 @@ Every non-2xx response is `application/problem+json` (RFC 9457) with `type`, `ti
 ## Consequences
 
 - **Positive:** a standard media type; stable codes for the UI copy map.
-- **Follow-ups:** unit tests already ensure database error text never appears in responses (`TestUntypedErrorNeverLeaksText`, `TestInternalTypedErrorAlsoHidesMessage` in `internal/platform/httpx`); fuzzing the mapping is planned.
+- **Follow-ups:** unit tests ensure database error text never appears in responses (`TestUntypedErrorNeverLeaksText`, `TestInternalTypedErrorAlsoHidesMessage` in `internal/platform/httpx`). Native fuzzing covers the strict JSON request decoder, including request-size and media-type error codes; the finite problem-code mapping remains exhaustively table-tested.
 
 ## Revisit if
 

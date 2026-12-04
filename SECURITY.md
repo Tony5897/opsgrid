@@ -2,7 +2,7 @@
 
 OpsGrid is a portfolio project, but security reports are taken seriously.
 
-- **Report privately** using GitHub's "Report a vulnerability" (Security Advisories) on this repository. Please do not open public issues for vulnerabilities.
+- **[Report a vulnerability privately](https://github.com/Tony5897/opsgrid/security/advisories/new)** through GitHub Security Advisories. Please do not open public issues for vulnerabilities.
 - Include affected endpoint/component, reproduction steps and impact. Tenant-isolation findings are the highest priority.
 - Expect an acknowledgement within 7 days.
 

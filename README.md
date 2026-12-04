@@ -9,6 +9,10 @@ A multi-tenant field-service operations platform, built to explore relational is
 
 > **Status:** Gates 0–2 are closed, with named carry-forwards: foundation, identity and tenancy, and the core domain (customers, sites, assets, work orders with a lifecycle state machine, audit log, and the operations console). Gates 3–10 are planned. The [evidence ledger](docs/evidence/ledger.md) is the authority for what is proven and what is still open.
 
+![OpsGrid local development walkthrough: sign-in, overview, work orders, lifecycle action, page jumper and audit log](docs/images/demo.gif)
+
+_Walkthrough recorded against seeded local development data._
+
 ![Operations console overview](docs/images/overview.png)
 
 | Work orders | Work-order detail | Keyboard page jumper |
